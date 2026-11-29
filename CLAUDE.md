@@ -15,16 +15,16 @@ Never commit SDK files to this repo.
 
 - **Source of truth:** generate from `sdk/public/steam/steam_api.json`
   (v1.65: 34 interfaces, 921 methods, 196 callbacks).
-- **Extension:** compiled for speed. Proposed toolchain: nanobind + scikit-build-core
-  (not yet confirmed). Compile against the user's real SDK headers so struct packing is
-  correct per platform.
+- **Extension:** compiled for speed. Toolchain: nanobind + scikit-build-core (decided).
+  Compile against the user's real SDK headers so struct packing is correct per platform.
 - **Install is pip-native:** `STEAMWORKS_SDK=/path/to/sdk pip install steamworks-py`
   builds at install time. Error messages must be very clear (missing SDK path, wrong
   layout, no compiler, etc.). Provide an optional script that installs a C++ compiler
   for users who want it. Goal: as user-friendly as possible.
 - **Python:** >= 3.15.
-- **Platforms:** everything the SDK supports: Windows 32/64, Linux 32/64/arm64, macOS.
-  Android undecided.
+- **SDK version:** target the latest SDK only.
+- **Platforms:** desktop first: Windows 32/64, Linux 32/64/arm64, macOS. Android later.
+- **Testing:** use app ID 480 (Spacewar).
 
 ## API design rules
 
@@ -43,8 +43,7 @@ Module by module, goal is the full API:
 2. `ISteamUserStats`
 3. Remaining interfaces
 
-## Open questions
+## Open ideas
 
-- Support for older SDK versions?
-- Android?
-- Test app ID: 480 (Spacewar) vs. our own.
+- Auto-download the SDK for the user (latest by default, version selectable).
+  Likely blocked: the SDK download requires a Steamworks partner login. Under discussion.
