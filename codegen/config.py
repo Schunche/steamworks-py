@@ -64,10 +64,6 @@ OVERRIDES: dict[str, dict[str, str]] = {
 # Anything here is skipped entirely (reported, not bound).
 EXCLUDE_METHODS: set[str] = {
     # In the JSON but not declared in the headers.
-    # Array outputs sharing a count; need hand-written wrappers.
-    "ISteamInventory::GetItemsWithPrices",
-    # Struct array outputs.
-    "ISteamParties::GetAvailableBeaconLocations", "ISteamInventory::GetResultItems", "ISteamRemotePlay::GetInput",
     "MatchMakingKeyValuePair_t::Construct", "gameserveritem_t::Construct", "servernetadr_t::Construct",
 }
 # Declared in the JSON but not usable from the public headers (opaque or private).
