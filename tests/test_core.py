@@ -77,3 +77,22 @@ def test_userstats_callbacks():
     assert got[0].m_nGameID == 480 and got[0].m_eResult == sw.EResult.k_EResultOK
     assert int(got[0].m_steamIDUser) == 76561197960287930
     cb.Unregister()
+
+
+def test_more_interfaces():
+    for cls, names in {
+        sw.ISteamFriends: ("GetPersonaName", "GetFriendCount", "GetFriendByIndex", "GetFriendsGroupMembersList",
+                           "GetFriendGamePlayed", "ActivateGameOverlay"),
+        sw.ISteamUtils: ("GetAppID", "GetImageSize", "GetImageRGBA", "IsOverlayEnabled"),
+        sw.ISteamApps: ("BIsSubscribed", "GetAppInstallDir", "GetInstalledDepots", "GetCurrentGameLanguage"),
+    }.items():
+        for n in names:
+            assert hasattr(cls, n), (cls, n)
+    assert sw.SteamFriends() is None and sw.SteamUtils() is None and sw.SteamApps() is None
+
+
+def test_out_array_methods_are_bounded():
+    # array out-params must be returned as lists (no single-element buffer overflow)
+    assert "list[" in sw.ISteamFriends.GetFriendsGroupMembersList.__doc__
+    assert "list[" in sw.ISteamApps.GetInstalledDepots.__doc__
+    assert "list[" in sw.ISteamUserStats.GetDownloadedLeaderboardEntry.__doc__
