@@ -1,0 +1,42 @@
+# steamworks-py
+
+Python bindings for the [Steamworks SDK](https://partner.steamgames.com/doc/sdk), built from **your own copy of the SDK**. The API mirrors the C++ API 1:1, so Valve's Steamworks docs apply directly.
+
+```python
+import steamworks as sw
+
+sw.SteamAPI_Init()
+print(sw.SteamUser().GetSteamID())
+```
+
+> **Status: pre-alpha.** Not on PyPI yet; the API may still change.
+
+## Pages
+
+- [Installation](Installation)
+- [Quick start](Quick-start)
+- [API conventions](API-conventions)
+- [Examples](Examples)
+- [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
+
+## What is implemented
+
+| Area | Status |
+|---|---|
+| `SteamAPI_*` core (init, shutdown, RunCallbacks, RestartAppIfNecessary) | working |
+| Callbacks and call results (`CCallback`, `CCallResult`) | working |
+| `ISteamUser`, `ISteamUserStats` | working |
+| All other client interfaces (friends, apps, utils, matchmaking, UGC, inventory, networking, input, ...) | bound |
+| Matchmaking `*Response` interfaces | bound via a C++ shim |
+| `ISteamClient`, `ISteamGameServer*` | planned |
+| Android | planned |
+| Optional C++ compiler installer script | planned |
+
+Only the desktop platforms are targeted first: Windows (32/64-bit), Linux (32/64-bit, arm64) and macOS. Only the latest SDK (currently 1.65) is supported.
+
+"Bound" means the code is generated and compiled; real-world testing so far is mostly against Spacewar (app ID 480), so expect rough edges and please report them.
+
+## Licence
+
+Apache-2.0. Not affiliated with or endorsed by Valve Corporation. Steam and Steamworks are trademarks of Valve Corporation.
