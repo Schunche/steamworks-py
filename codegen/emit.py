@@ -49,6 +49,7 @@ def cpp_value_type(api: Api, name: str) -> str:
     return name
 
 
+_COUNT_NAME_RE = re.compile(r"(Max|Count)|^cub[A-Z]")
 _WRITTEN_RE = re.compile(r"^(pcb|pcub|pun)|written", re.IGNORECASE)
 
 
@@ -98,6 +99,15 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 raise Unsupported(f"{name}: out_bytes needs a following capacity param")
             role[i] = r or "out_bytes"
             role[nxt] = f"cap:{i}"
+        elif (r or "").startswith("out_array") or (
+                r is None and "array_count" not in p and nxt is not None and is_int_val(nxt)
+                and not t.const and t.ptr == 1 and not t.ref
+                and (api.value_kind(t.base) in ("arith", "enum", "steamid") and t.base not in ("char", "void"))
+                and ("out_array_call" in p or _COUNT_NAME_RE.search(names[nxt]))):
+            if nxt is None or not is_int_val(nxt):
+                raise Unsupported(f"{name}: out_array needs a following count param")
+            role[i] = r or "out_array"
+            role[nxt] = f"cap:{i}"
         elif r == "out_string" or (r is None and t.base == "char" and t.ptr == 1 and not t.const and (
                 "out_string_count" in p or (nxt is not None and is_int_val(nxt)))):
             cap = p.get("out_string_count")
@@ -140,6 +150,14 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 b.ret_len_buf = name
             else:
                 b.outs.append(f"OUTBUF:{name}:{cap}")
+            continue
+        if r and r.startswith("out_array"):
+            cap = names[i + 1]
+            expr = r.split(":", 1)[1] if ":" in r else f"(long long){cap}"
+            b.pre.append(f"std::vector<{t.base}> arr_{name}((size_t)std::max<long long>((long long){cap}, 0));")
+            b.call.append(f"arr_{name}.data()")
+            b.outs.append(f"OUTARR:{name}:{expr}")
+            b.call_names_out.add(name)
             continue
         if r == "out_string":
             b.pre.append(f"std::vector<char> buf_{name}((size_t)std::max<long long>((long long){_cap_of(role, names, i)}, 0) + 1, 0);")
@@ -223,6 +241,9 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 fixed.append(f"swpy::to_bytes(buf_{buf}, (long long){parts[3]}, (long long){cap})")
             else:
                 fixed.append(f"swpy::to_bytes(buf_{buf}, (long long){cap}, (long long){cap})")
+        elif o.startswith("OUTARR:"):
+            _, buf, expr = o.split(":", 2)
+            fixed.append(f"swpy::to_list(arr_{buf}, (long long)({expr}))")
         else:
             fixed.append(o)
     b.outs = fixed
@@ -346,9 +367,12 @@ def _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, r
         return None
 
     def wrap(lines):
-        lines = [l.replace("return std::make_tuple(", "return nb::cast(std::make_tuple(", 1)
-                 .rstrip(";").rstrip(")") + "));" if l.lstrip().startswith("return std::make_tuple(")
-                 else l for l in lines]
+        out = []
+        for l in lines:
+            if l.lstrip().startswith("return std::make_tuple("):
+                l = l.replace("return std::make_tuple(", "return nb::cast(std::make_tuple(", 1)[:-1] + ");"
+            out.append(l)
+        lines = out
         return "\n                ".join(lines)
 
     merged_def = (f'        .def("{pyname}", []({params}, nb::handle type) -> nb::object {{\n'

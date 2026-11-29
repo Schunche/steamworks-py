@@ -51,6 +51,13 @@ inline nb::bytes to_bytes(const std::vector<uint8> &buf, long long written, long
     return nb::bytes((const char *)buf.data(), (size_t)n);
 }
 
+// Output array trimmed to the number of valid elements.
+template <class T>
+std::vector<T> to_list(const std::vector<T> &buf, long long n) {
+    n = std::max(0LL, std::min(n, (long long)buf.size()));
+    return std::vector<T>(buf.begin(), buf.begin() + n);
+}
+
 // A copied callback struct plus owned copies of its `const char *` fields,
 // which are only valid during the callback itself.
 template <class T, size_t NS>
