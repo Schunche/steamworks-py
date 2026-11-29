@@ -9,6 +9,7 @@ generic rules skipped or got wrong.
 # Roadmap: 1. ISteamUser  2. ISteamUserStats  3. everything else.
 INTERFACES = [
     "ISteamUser",
+    "ISteamUserStats",
 ]
 
 # Per-method parameter role overrides, keyed "Class::Method" -> {param: role}.
