@@ -8,6 +8,7 @@ generic rules skipped or got wrong.
 # Interfaces whose methods (and accessors, e.g. SteamUser()) get bound.
 # Roadmap: 1. ISteamUser  2. ISteamUserStats  3. everything else.
 INTERFACES = [
+    "ISteamNetworkingFakeUDPPort",
     "ISteamUser",
     "ISteamFriends",
     "ISteamUtils",
@@ -91,6 +92,14 @@ EXCLUDE_CONSTS: set[str] = {
 # Bound by hand in src/cpp/extras.cpp or hooks.cpp. The generator skips these without counting
 # them as unbound; keep this list in sync when adding wrappers.
 HAND_WRITTEN: set[str] = {
+    "ISteamNetworkingFakeUDPPort::ReceiveMessages",
+    "ISteamInventory::GetResultItemProperty", "ISteamInventory::GetItemDefinitionProperty",
+    "ISteamInventory::GetItemDefinitionIDs", "ISteamInventory::GetEligiblePromoItemDefinitionIDs",
+    "ISteamInventory::GetResultItems", "ISteamInventory::SerializeResult", "ISteamInventory::GetItemsWithPrices",
+    "ISteamVideo::GetOPFStringForApp", "ISteamUGC::GetSupportedGameVersionData",
+    "ISteamParties::GetAvailableBeaconLocations", "ISteamRemotePlay::GetInput",
+    "ISteamNetworkingSockets::GetConnectionRealTimeStatus", "ISteamNetworkingSockets::GetCertificateRequest",
+    "ISteamNetworkingSockets::SetCertificate", "ISteamNetworkingSockets::CreateFakeUDPPort",
     "ISteamNetworkingMessages::ReceiveMessagesOnChannel",
     "ISteamNetworkingSockets::ReceiveMessagesOnConnection", "ISteamNetworkingSockets::ReceiveMessagesOnPollGroup",
     "ISteamNetworkingSockets::SendMessages", "ISteamNetworkingUtils::AllocateMessage",

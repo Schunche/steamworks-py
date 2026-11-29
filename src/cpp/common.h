@@ -111,6 +111,23 @@ inline nb::str struct_repr(nb::handle self) {
     return nb::str((out + ")").c_str());
 }
 
+// list[str] | None -> SteamParamStringArray_t* (valid for the duration of the call).
+struct ParamStrings {
+    std::vector<std::string> strs;
+    std::vector<const char *> ptrs;
+    SteamParamStringArray_t arr{};
+    bool has = false;
+    explicit ParamStrings(const std::optional<std::vector<std::string>> &v) {
+        if (!v) return;
+        has = true;
+        strs = *v;
+        for (auto &x : strs) ptrs.push_back(x.c_str());
+        arr.m_ppStrings = ptrs.data();
+        arr.m_nNumStrings = (int32)ptrs.size();
+    }
+    SteamParamStringArray_t *ptr() { return has ? &arr : nullptr; }
+};
+
 struct Converter {
     nb::object (*fn)(const void *);
     size_t size;
