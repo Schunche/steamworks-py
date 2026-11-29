@@ -51,6 +51,22 @@ inline nb::bytes to_bytes(const std::vector<uint8> &buf, long long written, long
     return nb::bytes((const char *)buf.data(), (size_t)n);
 }
 
+// Selector for merged int/float overloads: int, float, or a ctypes type
+// (c_int32, c_int64, c_float, c_double, ...). Returns 0 = integer, 1 = floating, -1 = invalid.
+inline int type_kind(nb::handle t) {
+    if (t.is((PyObject *)&PyFloat_Type)) return 1;
+    if (t.is((PyObject *)&PyLong_Type)) return 0;
+    if (nb::hasattr(t, "_type_")) {
+        nb::object c = t.attr("_type_");
+        if (nb::isinstance<nb::str>(c)) {
+            std::string code = nb::cast<std::string>(c);
+            if (code == "f" || code == "d" || code == "g") return 1;
+            if (code.size() == 1 && std::strchr("bBhHiIlLqQ", code[0])) return 0;
+        }
+    }
+    return -1;
+}
+
 // Output array trimmed to the number of valid elements.
 template <class T>
 std::vector<T> to_list(const std::vector<T> &buf, long long n) {

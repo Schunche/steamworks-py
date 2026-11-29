@@ -96,3 +96,13 @@ def test_out_array_methods_are_bounded():
     assert "list[" in sw.ISteamFriends.GetFriendsGroupMembersList.__doc__
     assert "list[" in sw.ISteamApps.GetInstalledDepots.__doc__
     assert "list[" in sw.ISteamUserStats.GetDownloadedLeaderboardEntry.__doc__
+
+
+def test_type_selector_accepts_ctypes():
+    import ctypes
+    us = sw.ISteamUserStats
+    assert "type" in us.GetStat.__doc__
+    # Without Steam there is no interface instance, so check the C++ selector directly.
+    kinds = sw._steamworks._type_kind
+    assert [kinds(t) for t in (int, float, ctypes.c_int32, ctypes.c_int64, ctypes.c_uint32,
+                               ctypes.c_float, ctypes.c_double, str)] == [0, 1, 0, 0, 0, 1, 1, -1]
