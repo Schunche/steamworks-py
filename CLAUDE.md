@@ -5,6 +5,10 @@ Python bindings **generator** for the Steamworks SDK. Status: core + `ISteamUser
 - PyPI name: `steamworks-py`. Import name: `steamworks`.
 - License: Apache-2.0 (see `LICENSE`, `NOTICE` credits Schunche).
 
+## Branches
+
+`dev` is the integration branch: PRs target `dev`. `master` stays stable and only gets merges from `dev`.
+
 ## Core idea
 
 Turn a user-supplied Steamworks SDK (latest from partner.steamgames.com; currently v1.65)
