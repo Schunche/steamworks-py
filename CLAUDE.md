@@ -1,6 +1,6 @@
 # steamworks-py
 
-Python bindings **generator** for the Steamworks SDK. Status: planning; no implementation yet.
+Python bindings **generator** for the Steamworks SDK. Status: core + `ISteamUser` working (pre-alpha).
 
 - PyPI name: `steamworks-py`. Import name: `steamworks`.
 - License: Apache-2.0 (see `LICENSE`, `NOTICE` credits Schunche).
@@ -25,6 +25,9 @@ Never commit SDK files to this repo.
   1. `STEAMWORKS_SDK` accepts either the SDK zip directly or an extracted folder.
   2. If unset, auto-detect `steamworks_sdk_*.zip` files and extracted SDK folders in common locations (project dir, `~/Downloads`); newest SDK version wins.
   3. If nothing is found, fail with a guided error: the partner download link (https://partner.steamgames.com/downloads/list) and the exact next command to run.
+- **Cloud dev sessions:** the SDK zip is kept in the project's shared files at
+  `/mnt/project-files/sdk/` (use the newest zip there; build with
+  `STEAMWORKS_SDK=/mnt/project-files/sdk/steamworks_sdk_165.zip pip install .`). Never from git.
 - **Python:** >= 3.15.
 - **SDK version:** target the latest SDK only.
 - **Platforms:** desktop first: Windows 32/64, Linux 32/64/arm64, macOS. Android later.
@@ -46,3 +49,13 @@ Module by module, goal is the full API:
 1. Core init + `ISteamUser`
 2. `ISteamUserStats`
 3. Remaining interfaces
+
+## Layout
+
+- `build_support/` : PEP 517 backend wrapper (SDK discovery/extraction, compiler check, guided errors).
+- `codegen/` : `steam_api.json` -> nanobind C++. `config.py` lists bound interfaces (`INTERFACES`),
+  overrides and exclusions. The build writes `codegen_report.txt` listing anything skipped.
+- `src/cpp/` : hand-written core (`SteamAPI_*`, `CSteamID`, `CGameID`, callback pump). Generated code is
+  never committed.
+- `src/steamworks/` : Python package; `CCallback` / `CCallResult` (sync, run inside `SteamAPI_RunCallbacks`).
+- Dev: `python3.15 -m venv v && v/bin/pip install . pytest && v/bin/python -I -m pytest tests`.
