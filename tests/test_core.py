@@ -160,3 +160,16 @@ def test_hooks_are_delivered_from_run_callbacks():
     assert got[2][1].m_eAvail == sw.ESteamNetworkingAvailability.k_ESteamNetworkingAvailability_Current
     assert hasattr(sw.ISteamUtils, "SetWarningMessageHook")
     assert hasattr(sw.ISteamNetworkingUtils, "SetGlobalCallback_FakeIPResult")
+
+
+def test_two_call_and_string_array_wrappers():
+    for cls, names in {
+        sw.ISteamInventory: ("GetResultItems", "GetResultItemProperty", "SerializeResult", "GetItemDefinitionIDs"),
+        sw.ISteamUGC: ("SetItemTags", "AddRequiredTagGroup", "GetSupportedGameVersionData"),
+        sw.ISteamRemoteStorage: ("PublishWorkshopFile", "GetUGCDetails"),
+        sw.ISteamNetworkingSockets: ("GetCertificateRequest", "CreateFakeUDPPort", "GetConnectionRealTimeStatus"),
+        sw.ISteamNetworkingFakeUDPPort: ("ReceiveMessages", "SendMessageToFakeIP", "DestroyFakeUDPPort"),
+    }.items():
+        for n in names:
+            assert hasattr(cls, n), (cls, n)
+    assert "list[str]" in doc(sw.ISteamUGC.SetItemTags) or "Sequence[str]" in doc(sw.ISteamUGC.SetItemTags)

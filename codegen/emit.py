@@ -229,6 +229,19 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
             hidden[j] = f"({types[j].base}){name}.size()"
             continue
 
+        if t.base == "SteamParamStringArray_t" and t.ptr == 1 and not t.ref:
+            b.decls.append(f"std::optional<std::vector<std::string>> {name}")
+            b.args.append(f'nb::arg("{name}").none()')
+            b.pre.append(f"swpy::ParamStrings ps_{name}({name});")
+            b.call.append(f"ps_{name}.ptr()")
+            b.pysig.append("list[str]")
+            continue
+        if t.base == "char" and t.ptr == 2 and not t.const and not t.ref:
+            b.pre.append(f"char *{name} = nullptr;")
+            b.call.append(f"&{name}")
+            b.outs.append(f"swpy::opt_str({name})")
+            b.call_names_out.add(name)
+            continue
         if t.base == "char" and t.const and t.ptr == 1 and not t.ref:
             b.decls.append(f"const char * {name}")
             b.args.append(f'nb::arg("{name}")')
@@ -242,8 +255,6 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
         if t.base == "char" and t.ptr == 1 and not t.const:
             raise Unsupported(f"{name}: char buffer without a capacity argument; needs a hand-written wrapper")
         if kind == "struct" and t.ptr == 1:
-            if t.base == "SteamParamStringArray_t":
-                raise Unsupported(f"{name}: string-array struct needs a hand-written wrapper")
             for j in (i - 1, i + 1):
                 if 0 <= j < n and is_int_val(j) and _STRUCT_CNT_RE.search(names[j]):
                     raise Unsupported(f"{name}: array of {t.base} (count '{names[j]}'); needs a hand-written wrapper")
