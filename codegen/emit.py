@@ -1,0 +1,489 @@
+"""Turn the parsed API into nanobind C++ source.
+
+Generic rules (see README "API conventions"):
+  * Names are the C++ names, 1:1. Overloads keep one Python name and dispatch
+    on argument types (nanobind overloads).
+  * Output pointer params are dropped from the arguments and returned; with a
+    non-void return value the result is a tuple (ret, out1, out2, ...).
+  * char* + capacity  -> capacity stays an argument, str is returned.
+  * void* + capacity  -> capacity stays an argument, bytes are returned
+    (trimmed to the "bytes written" out param when there is one).
+  * const void* + size -> one bytes argument; size is filled in.
+  * Anything else that can't be mapped is skipped and listed in the report.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from . import config
+from .model import Api, TypeInfo
+
+
+class Unsupported(Exception):
+    pass
+
+
+@dataclass
+class Report:
+    lines: list[str] = field(default_factory=list)
+    counts: dict[str, list[int]] = field(default_factory=dict)  # section -> [bound, skipped]
+
+    def ok(self, section: str) -> None:
+        self.counts.setdefault(section, [0, 0])[0] += 1
+
+    def skip(self, section: str, what: str, why: str) -> None:
+        self.counts.setdefault(section, [0, 0])[1] += 1
+        self.lines.append(f"[{section}] skipped {what}: {why}")
+
+    def note(self, section: str, what: str) -> None:
+        self.lines.append(f"[{section}] note {what}")
+
+    def render(self) -> str:
+        head = [f"{k:<12} bound {v[0]:>4}  skipped {v[1]:>4}" for k, v in self.counts.items()]
+        return "\n".join(head + [""] + self.lines) + "\n"
+
+
+def cpp_value_type(api: Api, name: str) -> str:
+    return name
+
+
+_WRITTEN_RE = re.compile(r"^(pcb|pcub|pun)|written", re.IGNORECASE)
+
+
+@dataclass
+class Bound:
+    decls: list[str] = field(default_factory=list)   # lambda parameter declarations
+    args: list[str] = field(default_factory=list)    # nb::arg(...) specs
+    pre: list[str] = field(default_factory=list)
+    call: list[str] = field(default_factory=list)
+    outs: list[str] = field(default_factory=list)    # expressions returned after the call
+    pysig: list[str] = field(default_factory=list)   # for overload collision detection
+    ret_len_buf: str | None = None
+
+
+def _is_byte_ptr(t: TypeInfo) -> bool:
+    return t.ptr == 1 and not t.ref and t.base in ("void", "uint8", "unsigned char")
+
+
+def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
+    ov = config.OVERRIDES.get(key, {})
+    b = Bound()
+    n = len(params)
+    types = [TypeInfo.parse(p["paramtype"]) for p in params]
+    names = [p["paramname"] for p in params]
+    hidden: dict[int, str] = {}  # param index -> C++ expression passed for it
+    role: dict[int, str] = {}
+
+    def is_int_val(j: int) -> bool:
+        t = types[j]
+        return j < n and t.ptr == 0 and not t.ref and api.is_integer(t.base)
+
+    # Pass 1: buffers and their companion params.
+    for i, (p, t) in enumerate(zip(params, types)):
+        name = names[i]
+        r = ov.get(name)
+        nxt = i + 1 if i + 1 < n else None
+        if r in ("in_bytes",) or (r is None and _is_byte_ptr(t) and t.const and nxt is not None
+                                  and (is_int_val(nxt) or "buffer_count" in p)):
+            if nxt is None or not is_int_val(nxt):
+                raise Unsupported(f"{name}: in_bytes needs a following size param")
+            role[i] = "in_bytes"
+            hidden[nxt] = f"({types[nxt].base}){name}.size()"
+        elif r in ("out_bytes", "out_bytes_ret_len") or (
+                r is None and _is_byte_ptr(t) and not t.const and nxt is not None and is_int_val(nxt)):
+            if nxt is None or not is_int_val(nxt):
+                raise Unsupported(f"{name}: out_bytes needs a following capacity param")
+            role[i] = r or "out_bytes"
+            role[nxt] = f"cap:{i}"
+        elif r == "out_string" or (r is None and t.base == "char" and t.ptr == 1 and not t.const and (
+                "out_string_count" in p or (nxt is not None and is_int_val(nxt)))):
+            cap = p.get("out_string_count")
+            j = names.index(cap) if cap in names else nxt
+            if j is None or not is_int_val(j):
+                raise Unsupported(f"{name}: out_string needs a capacity param")
+            role[i] = "out_string"
+            role[j] = f"cap:{i}"
+
+    # Pass 1b: bytes-written params for out buffers.
+    for i in list(role):
+        if role[i] != "out_bytes":
+            continue
+        for j in range(i + 1, n):
+            t = types[j]
+            if j in role or j in hidden:
+                continue
+            if (t.ptr == 1 or t.ref) and not t.const and api.is_integer(t.base) and _WRITTEN_RE.search(names[j]):
+                role[j] = f"written:{i}"
+                break
+
+    # Pass 2: emit.
+    for i, (p, t) in enumerate(zip(params, types)):
+        name = names[i]
+        r = role.get(i) or config.OVERRIDES.get(key, {}).get(name)
+        if i in hidden:
+            b.call.append(hidden[i])
+            continue
+        if r == "in_bytes":
+            b.decls.append(f"nb::bytes {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(f"({'const ' if t.const else ''}{t.base} *){name}.c_str()")
+            b.pysig.append("bytes")
+            continue
+        if r in ("out_bytes", "out_bytes_ret_len"):
+            cap = names[i + 1]
+            b.pre.append(f"std::vector<uint8> buf_{name}((size_t)std::max<long long>((long long){cap}, 0) + 1, 0);")
+            b.call.append(f"({t.base} *)buf_{name}.data()")
+            if r == "out_bytes_ret_len":
+                b.ret_len_buf = name
+            else:
+                b.outs.append(f"OUTBUF:{name}:{cap}")
+            continue
+        if r == "out_string":
+            b.pre.append(f"std::vector<char> buf_{name}((size_t)std::max<long long>((long long){_cap_of(role, names, i)}, 0) + 1, 0);")
+            b.call.append(f"buf_{name}.data()")
+            b.outs.append(f"swpy::to_str(buf_{name}.data(), buf_{name}.size())")
+            continue
+        if r and r.startswith("cap:"):
+            b.decls.append(f"{t.base} {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(name)
+            b.pysig.append("int")
+            continue
+        if r and r.startswith("written:"):
+            buf = names[int(r.split(":")[1])]
+            b.pre.append(f"{t.base} {name} = 0;")
+            b.call.append(name if t.ref else f"&{name}")
+            for k, o in enumerate(b.outs):
+                if o.startswith(f"OUTBUF:{buf}:"):
+                    b.outs[k] = o + f":{name}"
+            # out-buffer may not be emitted yet if written comes first; handled at finish
+            continue
+
+        # array input: const T* + array_count
+        if "array_count" in p and t.ptr == 1:
+            kind = api.value_kind(t.base)
+            cnt = p["array_count"]
+            if kind is None or cnt not in names:
+                raise Unsupported(f"{name}: array of {t.base}")
+            j = names.index(cnt)
+            b.decls.append(f"std::vector<{t.base}> {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(f"({'const ' if t.const else ''}{t.base} *){name}.data()")
+            b.pysig.append(f"list[{t.base}]")
+            # mark the count param as hidden (emitted when reached)
+            hidden[j] = f"({types[j].base}){name}.size()"
+            if j < i:
+                raise Unsupported(f"{name}: count param precedes the array")
+            continue
+
+        if t.base == "char" and t.const and t.ptr == 1 and not t.ref:
+            b.decls.append(f"const char * {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(name)
+            b.pysig.append("str")
+            continue
+
+        kind = api.value_kind(t.base)
+        if kind is None:
+            raise Unsupported(f"{name}: type '{p['paramtype']}'")
+
+        if t.ptr == 0 and not t.ref:
+            b.decls.append(f"{t.base} {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(name)
+            b.pysig.append(t.base if kind != "arith" else _py_arith(api, t.base))
+        elif t.const and (t.ref or t.ptr == 1):
+            if t.ref:
+                b.decls.append(f"const {t.base} & {name}")
+                b.args.append(f'nb::arg("{name}")')
+                b.call.append(name)
+            else:
+                b.decls.append(f"const {t.base} * {name}")
+                b.args.append(f'nb::arg("{name}").none()')
+                b.call.append(name)
+            b.pysig.append(t.base)
+        elif not t.const and (t.ref or t.ptr == 1) and (r in (None, "out")):
+            b.pre.append(f"{t.base} {name}{{}};")
+            b.call.append(name if t.ref else f"&{name}")
+            b.outs.append(name)
+        else:
+            raise Unsupported(f"{name}: type '{p['paramtype']}'")
+
+    # Finish out-buffers: trim to bytes-written if known.
+    fixed = []
+    for o in b.outs:
+        if o.startswith("OUTBUF:"):
+            parts = o.split(":")
+            buf, cap = parts[1], parts[2]
+            if len(parts) > 3:
+                fixed.append(f"swpy::to_bytes(buf_{buf}, (long long){parts[3]}, (long long){cap})")
+            else:
+                fixed.append(f"swpy::to_bytes(buf_{buf}, (long long){cap}, (long long){cap})")
+        else:
+            fixed.append(o)
+    b.outs = fixed
+    return b
+
+
+def _cap_of(role: dict[int, str], names: list[str], i: int) -> str:
+    for j, r in role.items():
+        if r == f"cap:{i}":
+            return names[j]
+    raise Unsupported("capacity not found")
+
+
+def _py_arith(api: Api, base: str) -> str:
+    r = api.resolve(base)
+    if r == "bool":
+        return "bool"
+    if r in ("float", "double"):
+        return "float"
+    return "int"
+
+
+def return_expr(api: Api, rtype: str) -> tuple[str, str]:
+    """(statement prefix to capture the call, expression to return) templates.
+
+    The call expression replaces {call}.
+    """
+    t = TypeInfo.parse(rtype)
+    if rtype == "void":
+        return "{call};", ""
+    if t.base == "char" and t.const and t.ptr == 1:
+        return "auto r = swpy::opt_str({call});", "r"
+    kind = api.value_kind(t.base)
+    if kind and t.ptr == 0 and not t.ref:
+        return "auto r = {call};", "r"
+    if kind == "struct" and t.const and t.ptr == 1:
+        return f"auto rp = {{call}}; std::optional<{t.base}> r; if (rp) r = *rp;", "r"
+    raise Unsupported(f"return type '{rtype}'")
+
+
+def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, section: str,
+                sigs: dict[str, set[tuple]]) -> str | None:
+    mname = m["methodname"]
+    key = f"{owner}::{mname}"
+    if key in config.EXCLUDE_METHODS:
+        rep.skip(section, key, "excluded in config")
+        return None
+    pyname = mname
+    if mname.startswith("operator"):
+        if mname == "operator==":
+            pyname = "__eq__"
+        else:
+            rep.skip(section, key, "operator")
+            return None
+    try:
+        b = bind_params(api, key, m["params"])
+        cap_stmt, ret = return_expr(api, m["returntype"])
+    except Unsupported as e:
+        rep.skip(section, key, str(e))
+        return None
+
+    sig = tuple(b.pysig)
+    if sig in sigs.setdefault(pyname, set()):
+        rep.skip(section, key, f"overload with identical Python signature {sig} (needs an override)")
+        return None
+    sigs[pyname].add(sig)
+
+    call = f"self.{mname}({', '.join(b.call)})"
+    if mname == "operator==":
+        call = f"(self == {b.call[0]})"
+    body = list(b.pre)
+    body.append(cap_stmt.format(call=call))
+    outs = list(b.outs)
+    if b.ret_len_buf:
+        buf = b.ret_len_buf
+        cap = next(p["paramname"] for p in m["params"][1:]
+                   if m["params"].index(p) == [q["paramname"] for q in m["params"]].index(buf) + 1)
+        outs.insert(0, f"swpy::to_bytes(buf_{buf}, (long long)r, (long long){cap})")
+    if ret and outs:
+        body.append(f"return std::make_tuple({', '.join([ret] + outs)});")
+    elif ret:
+        body.append(f"return {ret};")
+    elif len(outs) == 1:
+        body.append(f"return {outs[0]};")
+    elif outs:
+        body.append(f"return std::make_tuple({', '.join(outs)});")
+    params = ", ".join([f"{self_type} &self"] + b.decls)
+    args = "".join(f", {a}" for a in b.args)
+    inner = "\n            ".join(body)
+    rep.ok(section)
+    return (f'        .def("{pyname}", []({params}) {{\n            {inner}\n        }}{args})')
+
+
+# --------------------------------------------------------------------------- fields
+
+def field_getter(api: Api, f: dict, acc: str) -> tuple[str, bool] | None:
+    """Return (getter body expression, settable) for a struct field, or None."""
+    name = f["fieldname"]
+    t = TypeInfo.parse(f["fieldtype"])
+    if t.array:
+        if t.base == "char":
+            return f"swpy::to_str({acc}.{name}, {t.array})", False
+        if t.base in ("uint8", "unsigned char"):
+            return f"nb::bytes((const char *){acc}.{name}, {t.array})", False
+        if api.value_kind(t.base) and t.ptr == 0:
+            return f"std::vector<{t.base}>({acc}.{name}, {acc}.{name} + {t.array})", False
+        return None
+    if t.ptr or t.ref:
+        return None
+    kind = api.value_kind(t.base)
+    if kind is None:
+        return None
+    return f"{acc}.{name}", kind != "struct"
+
+
+def emit_struct(api: Api, s: dict, rep: Report, sigs_unused=None) -> str:
+    name = s["struct"]
+    lines = [f'    {{\n    auto cls = nb::class_<{name}>(m, "{name}");',
+             f"    swpy::add_default_init<{name}>(cls);",
+             f"    swpy::add_copy<{name}>(cls);"]
+    for f in s["fields"]:
+        if f"{name}.*" in config.EXCLUDE_FIELDS or f"{name}.{f['fieldname']}" in config.EXCLUDE_FIELDS:
+            rep.skip("fields", f"{name}.{f['fieldname']}", "excluded in config")
+            continue
+        g = field_getter(api, f, "self")
+        if g is None:
+            rep.skip("fields", f"{name}.{f['fieldname']}", f"type '{f['fieldtype']}'")
+            continue
+        rep.ok("fields")
+        expr, settable = g
+        fn = f["fieldname"]
+        t = TypeInfo.parse(f["fieldtype"])
+        if settable:
+            lines.append(f'    cls.def_prop_rw("{fn}", [](const {name} &self) {{ return {expr}; }}, '
+                         f'[]({name} &self, {t.base} v) {{ self.{fn} = v; }});')
+        else:
+            lines.append(f'    cls.def_prop_ro("{fn}", [](const {name} &self) {{ return {expr}; }});')
+    sigs: dict[str, set[tuple]] = {}
+    meth = []
+    for m in s.get("methods", []):
+        out = emit_method(api, name, name, m, rep, "struct-meth", sigs)
+        if out:
+            meth.append(out)
+    if meth:
+        lines.append("    cls\n" + "\n".join(meth) + ";")
+    lines.append("    }")
+    return "\n".join(lines)
+
+
+def emit_callback(api: Api, s: dict, rep: Report) -> tuple[str, str]:
+    """Return (class binding code, converter function code)."""
+    name = s["struct"]
+    cstr = [f["fieldname"] for f in s["fields"] if TypeInfo.parse(f["fieldtype"]).base == "char"
+            and TypeInfo.parse(f["fieldtype"]).ptr == 1]
+    holder = f"swpy::CbHolder<{name}, {len(cstr)}>"
+    lines = [f'    {{\n    auto cls = nb::class_<{holder}>(m, "{name}");',
+             f'    cls.attr("k_iCallback") = (int){s["callback_id"]};',
+             f'    cls.def("__repr__", [](nb::handle self) {{ return swpy::struct_repr(self); }});']
+    fields_py = []
+    for f in s["fields"]:
+        fn = f["fieldname"]
+        if fn in cstr:
+            k = cstr.index(fn)
+            lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return self.s[{k}]; }});')
+            fields_py.append(fn)
+            continue
+        g = field_getter(api, f, "self.v")
+        if g is None:
+            rep.skip("cb-fields", f"{name}.{fn}", f"type '{f['fieldtype']}'")
+            continue
+        rep.ok("cb-fields")
+        lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return {g[0]}; }});')
+        fields_py.append(fn)
+    flist = ", ".join(f'"{x}"' for x in fields_py)
+    lines.append(f'    cls.attr("__fields__") = nb::make_tuple({flist});')
+    lines.append("    }")
+    conv = [f"static nb::object conv_{name}(const void *p) {{",
+            f"    {holder} h{{*static_cast<const {name} *>(p)}};"]
+    for k, fn in enumerate(cstr):
+        conv.append(f"    h.s[{k}] = swpy::opt_str(h.v.{fn});")
+    conv.append("    return nb::cast(std::move(h));\n}")
+    return "\n".join(lines), "\n".join(conv)
+
+
+# --------------------------------------------------------------------------- files
+
+HEADER = """// GENERATED by codegen from steam_api.json. Do not edit.
+#include "common.h"
+"""
+
+
+def generate(api: Api) -> tuple[dict[str, str], Report]:
+    rep = Report()
+    files: dict[str, str] = {}
+
+    # ---- enums
+    out = [HEADER, "void swpy_bind_enums(nb::module_ &m) {"]
+    for name, e in api.enums.items():
+        if name in config.EXCLUDE_ENUMS:
+            rep.skip("enums", name, "excluded in config")
+            continue
+        out.append(f'    nb::enum_<{name}>(m, "{name}", nb::is_arithmetic())')
+        for v in e["values"]:
+            out.append(f'        .value("{v["name"]}", {v["name"]})')
+        out.append("        .export_values();")
+        rep.ok("enums")
+    out.append("}\n")
+
+    out.append("void swpy_bind_consts(nb::module_ &m) {")
+    for c in api.data["consts"]:
+        if c["constname"] in config.EXCLUDE_CONSTS:
+            rep.skip("consts", c["constname"], "excluded in config")
+            continue
+        out.append(f'    m.attr("{c["constname"]}") = ({c["consttype"]})({c["constname"]});')
+        rep.ok("consts")
+    out.append("}\n")
+    files["gen_enums.cpp"] = "\n".join(out)
+
+    # ---- structs (two passes so struct-typed fields/params can refer to each other)
+    api.bound_structs = {n for n in api.structs if n not in config.EXCLUDE_STRUCTS}
+    out = [HEADER, "void swpy_bind_structs(nb::module_ &m) {"]
+    for name in sorted(api.bound_structs):
+        out.append(emit_struct(api, api.structs[name], rep))
+        rep.ok("structs")
+    out.append("}\n")
+    files["gen_structs.cpp"] = "\n".join(out)
+
+    # ---- callbacks
+    classes, convs, reg = [], [], []
+    seen_ids: dict[int, str] = {}
+    for name, s in api.callbacks.items():
+        if name in config.EXCLUDE_CALLBACKS:
+            rep.skip("callbacks", name, "excluded in config")
+            continue
+        cid = s["callback_id"]
+        if cid in seen_ids:
+            rep.skip("callbacks", name, f"callback id {cid} already used by {seen_ids[cid]}")
+            continue
+        seen_ids[cid] = name
+        cls, conv = emit_callback(api, s, rep)
+        classes.append(cls)
+        convs.append(conv)
+        reg.append(f"    r[{cid}] = swpy::Converter{{&conv_{name}, sizeof({name})}};")
+        rep.ok("callbacks")
+    files["gen_callbacks.cpp"] = "\n".join(
+        [HEADER] + convs +
+        ["void swpy_bind_callbacks(nb::module_ &m) {"] + classes + ["}\n",
+         "void swpy_register_converters(swpy::ConverterMap &r) {"] + reg + ["}\n"])
+
+    # ---- interfaces
+    out = [HEADER, "void swpy_bind_interfaces(nb::module_ &m) {"]
+    for iname in config.INTERFACES:
+        itf = api.interfaces[iname]
+        sigs: dict[str, set[tuple]] = {}
+        meth = [x for m in itf["methods"]
+                if (x := emit_method(api, iname, iname, m, rep, "methods", sigs))]
+        out.append(f'    nb::class_<{iname}>(m, "{iname}")')
+        out.extend(meth)
+        out[-1] += ";"
+        for acc in itf.get("accessors", []):
+            out.append(f'    m.def("{acc["name"]}", []() -> {iname} * {{ return {acc["name"]}(); }}, '
+                       f'nb::rv_policy::reference, "Returns the {iname} interface, or None before init.");')
+        rep.ok("interfaces")
+    out.append("}\n")
+    files["gen_interfaces.cpp"] = "\n".join(out)
+    return files, rep

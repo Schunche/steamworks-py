@@ -3,7 +3,7 @@
 Python bindings for the [Steamworks SDK](https://partner.steamgames.com/doc/sdk),
 generated from your own copy of the SDK.
 
-> **Status: planning / pre-alpha.** Nothing is usable yet.
+> **Status: pre-alpha.** Core (`SteamAPI_*`, callbacks) and `ISteamUser` work; more interfaces coming.
 
 ## What it is
 

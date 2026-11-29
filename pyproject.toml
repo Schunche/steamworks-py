@@ -1,0 +1,42 @@
+[build-system]
+requires = ["scikit-build-core>=0.11", "nanobind>=2.9"]
+build-backend = "backend"
+backend-path = ["build_support"]
+
+[project]
+name = "steamworks-py"
+version = "0.1.0.dev0"
+description = "Python bindings for the Steamworks SDK, generated from your own copy of the SDK"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.15"
+authors = [{ name = "Schunche" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Games/Entertainment",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Schunche/steamworks-py"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.18"
+wheel.packages = ["src/steamworks"]
+build-dir = "build/{wheel_tag}"
+# The SDK is never part of the sdist.
+sdist.exclude = ["sdk/", "steamworks_sdk*", "build/", "steam_appid.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
