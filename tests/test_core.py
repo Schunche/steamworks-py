@@ -132,3 +132,16 @@ def test_type_selector_accepts_ctypes():
     kinds = core._type_kind
     assert [kinds(t) for t in (int, float, ctypes.c_int32, ctypes.c_int64, ctypes.c_uint32,
                                ctypes.c_float, ctypes.c_double, str)] == [0, 1, 0, 0, 0, 1, 1, -1]
+
+
+def test_handwritten_wrappers():
+    assert hasattr(sw, "SteamNetworkingMessage_t")
+    for n in ("GetData", "SetData", "Release", "m_conn", "m_cbSize"):
+        assert hasattr(sw.SteamNetworkingMessage_t, n), n
+    assert "SteamNetworkingMessage_t" in doc(sw.ISteamNetworkingSockets.ReceiveMessagesOnConnection)
+    assert "bDeleteFailedMessages" in doc(sw.ISteamNetworkingSockets.SendMessages)
+    assert hasattr(sw.ISteamNetworkingUtils, "AllocateMessage")
+    assert sw.ISteamHTMLSurface.eHTMLMouseButton_Right == 1
+    assert sw.ISteamHTMLSurface.k_eHTMLKeyModifier_ShiftDown == 4
+    assert "Sequence[steamworks._steamworks.SteamNetworkingConfigValue_t]" in doc(sw.ISteamNetworkingSockets.CreateListenSocketIP)
+    assert hasattr(sw.ISteamNetworkingSockets, "ConfigureConnectionLanes")

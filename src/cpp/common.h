@@ -125,4 +125,5 @@ void swpy_bind_consts(nb::module_ &m);
 void swpy_bind_structs(nb::module_ &m);
 void swpy_bind_callbacks(nb::module_ &m);
 void swpy_bind_interfaces(nb::module_ &m);
+void swpy_bind_extras(nb::module_ &m);  // hand-written wrappers, extras.cpp
 void swpy_register_converters(swpy::ConverterMap &r);
