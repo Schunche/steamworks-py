@@ -120,9 +120,9 @@ def test_unsafe_pointer_methods_use_lists():
     assert "Sequence[int]" in doc(sw.ISteamUGC.StartPlaytimeTracking)
     assert "Sequence[int]" in doc(sw.ISteamUGC.CreateQueryUGCDetailsRequest)
     assert "Sequence[int]" in doc(sw.ISteamUserStats.UploadLeaderboardScore)
-    # hand-written wrapper needed, deliberately not bound
-    assert not hasattr(sw.ISteamVideo, "GetOPFStringForApp")
-    assert not hasattr(sw.ISteamInventory, "GetResultItems")
+    # hand-written two-call wrappers
+    assert hasattr(sw.ISteamVideo, "GetOPFStringForApp")
+    assert hasattr(sw.ISteamInventory, "GetResultItems")
 
 def test_type_selector_accepts_ctypes():
     import ctypes
