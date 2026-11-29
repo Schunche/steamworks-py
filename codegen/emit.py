@@ -61,6 +61,7 @@ class Bound:
     outs: list[str] = field(default_factory=list)    # expressions returned after the call
     pysig: list[str] = field(default_factory=list)   # for overload collision detection
     ret_len_buf: str | None = None
+    call_names_out: set = field(default_factory=set)
 
 
 def _is_byte_ptr(t: TypeInfo) -> bool:
@@ -208,6 +209,7 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
             b.pre.append(f"{t.base} {name}{{}};")
             b.call.append(name if t.ref else f"&{name}")
             b.outs.append(name)
+            b.call_names_out.add(name)
         else:
             raise Unsupported(f"{name}: type '{p['paramtype']}'")
 
@@ -283,7 +285,9 @@ def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, sect
         return None
 
     sig = tuple(b.pysig)
-    if sig in sigs.setdefault(pyname, set()):
+    first = sigs.setdefault("__first__", {})  # (pyname, sig) -> (def_string, parts, ret_type)
+    collide = sig in sigs.setdefault(pyname, set())
+    if collide and (pyname, sig) not in first:
         rep.skip(section, key, f"overload with identical Python signature {sig} (needs an override)")
         return None
     sigs[pyname].add(sig)
@@ -310,8 +314,53 @@ def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, sect
     params = ", ".join([f"{self_type} &self"] + b.decls)
     args = "".join(f", {a}" for a in b.args)
     inner = "\n            ".join(body)
+    out_t = "|".join(m["params"][i]["paramtype"] for i in range(len(m["params"])) if
+                     TypeInfo.parse(m["params"][i]["paramtype"]).ptr == 1 and
+                     not TypeInfo.parse(m["params"][i]["paramtype"]).const and
+                     m["params"][i]["paramname"] in b.call_names_out)
+    if collide:
+        return _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, rep, section, key)
     rep.ok(section)
-    return (f'        .def("{pyname}", []({params}) {{\n            {inner}\n        }}{args})')
+    d = f'        .def("{pyname}", []({params}) {{\n            {inner}\n        }}{args})'
+    first[(pyname, sig)] = (d, (params, args, body, out_t), None)
+    return d
+
+
+_FLOATISH = ("float", "double")
+
+
+def _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, rep, section, key):
+    """Two overloads that differ only in an output type (e.g. GetStat int32/float).
+
+    Re-merged into one method taking `type=int` (or `type=float`) as a trailing argument.
+    """
+    d1, (p1, a1, b1, o1), merged = first[(pyname, sig)]
+    if merged is not None or p1 != params or a1 != args:
+        rep.skip(section, key, f"overload with identical Python signature {sig} (needs an override)")
+        return None
+    pair = {o1: b1, out_t: body}
+    int_o = next((o for o in pair if not any(f in o for f in _FLOATISH)), None)
+    flt_o = next((o for o in pair if any(f in o for f in _FLOATISH)), None)
+    if len(pair) != 2 or int_o is None or flt_o is None:
+        rep.skip(section, key, f"cannot merge overload with {sig}")
+        return None
+
+    def wrap(lines):
+        lines = [l.replace("return std::make_tuple(", "return nb::cast(std::make_tuple(", 1)
+                 .rstrip(";").rstrip(")") + "));" if l.lstrip().startswith("return std::make_tuple(")
+                 else l for l in lines]
+        return "\n                ".join(lines)
+
+    merged_def = (f'        .def("{pyname}", []({params}, nb::handle type) -> nb::object {{\n'
+                  f'            if (type.is((PyObject *)&PyFloat_Type)) {{\n                {wrap(pair[flt_o])}\n'
+                  f'            }}\n            if (!type.is((PyObject *)&PyLong_Type))\n'
+                  f'                throw nb::type_error("{pyname}: type must be int or float");\n'
+                  f'            {{\n                {wrap(pair[int_o])}\n            }}\n'
+                  f'        }}{a1}, nb::arg("type") = nb::borrow((PyObject *)&PyLong_Type))')
+    first[(pyname, sig)] = (merged_def, (p1, a1, b1, o1), d1)
+    rep.ok(section)
+    rep.note(section, f"{key.split('::')[0]}::{pyname}: int/float overloads merged into {pyname}(..., type=int)")
+    return merged_def
 
 
 # --------------------------------------------------------------------------- fields
@@ -475,8 +524,16 @@ def generate(api: Api) -> tuple[dict[str, str], Report]:
     for iname in config.INTERFACES:
         itf = api.interfaces[iname]
         sigs: dict[str, set[tuple]] = {}
-        meth = [x for m in itf["methods"]
-                if (x := emit_method(api, iname, iname, m, rep, "methods", sigs))]
+        meth = []
+        for m in itf["methods"]:
+            x = emit_method(api, iname, iname, m, rep, "methods", sigs)
+            if not x:
+                continue
+            orig = next((v[2] for v in sigs.get("__first__", {}).values() if v[2] and v[0] == x), None)
+            if orig in meth:
+                meth[meth.index(orig)] = x  # replace the first overload with the merged method
+            else:
+                meth.append(x)
         out.append(f'    nb::class_<{iname}>(m, "{iname}")')
         out.extend(meth)
         out[-1] += ";"
