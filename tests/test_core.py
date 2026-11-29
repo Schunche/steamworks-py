@@ -4,6 +4,14 @@ import struct
 import pytest
 
 import steamworks as sw
+from typing import Any
+
+# Private test hooks are not in the generated stubs.
+core: Any = sw._steamworks  # pyright: ignore[reportPrivateUsage]
+
+
+def doc(obj: Any) -> str:
+    return obj.__doc__ or ""
 
 
 def test_version_and_ids():
@@ -35,10 +43,10 @@ def test_callback_dispatch():
     got = []
     cb = sw.CCallback(sw.SteamServersConnected_t, got.append)
     assert cb.IsRegistered()
-    sw._steamworks._dispatch_raw(101, b"\0")
+    core._dispatch_raw(101, b"\0")
     assert isinstance(got[0], sw.SteamServersConnected_t)
     cb.Unregister()
-    sw._steamworks._dispatch_raw(101, b"\0")
+    core._dispatch_raw(101, b"\0")
     assert len(got) == 1
 
 
@@ -47,7 +55,7 @@ def test_callback_fields_and_call_result():
     cr = sw.CCallResult(sw.EncryptedAppTicketResponse_t)
     cr.Set(1234, lambda p, io: got.append((p, io)))
     assert cr.IsActive()
-    sw._steamworks._dispatch_raw_call_result(1234, 154, struct.pack("i", 1), False)
+    core._dispatch_raw_call_result(1234, 154, struct.pack("i", 1), False)
     p, io = got[0]
     assert p.m_eResult == sw.EResult.k_EResultOK and io is False
     assert not cr.IsActive()
@@ -64,8 +72,7 @@ def test_userstats_methods_and_merged_overloads():
                  "GetAchievementProgressLimits", "UploadLeaderboardScore"):
         assert hasattr(sw.ISteamUserStats, name)
     assert sw.SteamUserStats() is None
-    doc = sw.ISteamUserStats.GetStat.__doc__
-    assert "type" in doc
+    assert "type" in doc(sw.ISteamUserStats.GetStat)
 
 
 def test_userstats_callbacks():
@@ -73,7 +80,7 @@ def test_userstats_callbacks():
     cb = sw.CCallback(sw.UserStatsReceived_t, got.append)
     # m_nGameID(u64), m_eResult(int), m_steamIDUser(u64)
     raw = struct.pack("<QiQ", 480, 1, 76561197960287930)
-    sw._steamworks._dispatch_raw(sw.UserStatsReceived_t.k_iCallback, raw)
+    core._dispatch_raw(sw.UserStatsReceived_t.k_iCallback, raw)
     assert got[0].m_nGameID == 480 and got[0].m_eResult == sw.EResult.k_EResultOK
     assert int(got[0].m_steamIDUser) == 76561197960287930
     cb.Unregister()
@@ -93,9 +100,9 @@ def test_more_interfaces():
 
 def test_out_array_methods_are_bounded():
     # array out-params must be returned as lists (no single-element buffer overflow)
-    assert "list[" in sw.ISteamFriends.GetFriendsGroupMembersList.__doc__
-    assert "list[" in sw.ISteamApps.GetInstalledDepots.__doc__
-    assert "list[" in sw.ISteamUserStats.GetDownloadedLeaderboardEntry.__doc__
+    assert "list[" in doc(sw.ISteamFriends.GetFriendsGroupMembersList)
+    assert "list[" in doc(sw.ISteamApps.GetInstalledDepots)
+    assert "list[" in doc(sw.ISteamUserStats.GetDownloadedLeaderboardEntry)
 
 
 def test_all_interfaces_and_accessors():
@@ -109,10 +116,10 @@ def test_all_interfaces_and_accessors():
 
 def test_unsafe_pointer_methods_use_lists():
     # input/output arrays are lists, never a single element behind a pointer
-    assert "list[" in sw.ISteamInput.GetConnectedControllers.__doc__
-    assert "Sequence[int]" in sw.ISteamUGC.StartPlaytimeTracking.__doc__
-    assert "Sequence[int]" in sw.ISteamUGC.CreateQueryUGCDetailsRequest.__doc__
-    assert "Sequence[int]" in sw.ISteamUserStats.UploadLeaderboardScore.__doc__
+    assert "list[" in doc(sw.ISteamInput.GetConnectedControllers)
+    assert "Sequence[int]" in doc(sw.ISteamUGC.StartPlaytimeTracking)
+    assert "Sequence[int]" in doc(sw.ISteamUGC.CreateQueryUGCDetailsRequest)
+    assert "Sequence[int]" in doc(sw.ISteamUserStats.UploadLeaderboardScore)
     # hand-written wrapper needed, deliberately not bound
     assert not hasattr(sw.ISteamVideo, "GetOPFStringForApp")
     assert not hasattr(sw.ISteamInventory, "GetResultItems")
@@ -120,8 +127,8 @@ def test_unsafe_pointer_methods_use_lists():
 def test_type_selector_accepts_ctypes():
     import ctypes
     us = sw.ISteamUserStats
-    assert "type" in us.GetStat.__doc__
+    assert "type" in doc(us.GetStat)
     # Without Steam there is no interface instance, so check the C++ selector directly.
-    kinds = sw._steamworks._type_kind
+    kinds = core._type_kind
     assert [kinds(t) for t in (int, float, ctypes.c_int32, ctypes.c_int64, ctypes.c_uint32,
                                ctypes.c_float, ctypes.c_double, str)] == [0, 1, 0, 0, 0, 1, 1, -1]
