@@ -42,6 +42,9 @@ Never commit SDK files to this repo.
 - Exact 1:1 mirror of the C++ API names. Minimize changes; the goal is none.
 - Overloads that the flat API splits (e.g. `GetStatInt32` / `GetStatFloat`) are
   re-merged into one method dispatching on argument type (e.g. `GetStat`).
+- Out-parameter overloads that differ only in output type (decided): one method with a trailing
+  `type=int` (or `type=float`) argument, returning `(ok, value)`, e.g. `ok, v = GetStat(name, type=int)`.
+  The generator merges these automatically. Use the same convention for future cases.
 - Matchmaking `*Response` interfaces need a C++ shim.
 - `CSteamID` / `CGameID` are handled by hand.
 - Normal synchronous callbacks and call results; **no asyncio**.
