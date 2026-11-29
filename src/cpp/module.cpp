@@ -5,6 +5,7 @@
 namespace {
 
 swpy::ConverterMap g_converters;
+swpy::ConverterMap g_converters_gs;  // game server domain overrides (reused ids)
 nb::object g_on_callback;     // f(callback_struct)
 nb::object g_on_call_result;  // f(hAPICall, callback_struct_or_None, bIOFailure)
 bool g_manual_dispatch = false;
@@ -27,12 +28,17 @@ void enable_manual_dispatch() {
     }
 }
 
-// Same loop as the example in steam_api.h, delivering to Python.
-void run_callbacks() {
-    swpy_drain_posted();
-    if (!g_manual_dispatch) return;
-    HSteamPipe pipe = SteamAPI_GetHSteamPipe();
+nb::object convert_gs(int id, const void *data, size_t size) {
+    auto it = g_converters_gs.find(id);
+    if (it != g_converters_gs.end() && size >= it->second.size) return it->second.fn(data);
+    return convert(id, data, size);
+}
+
+// Same loop as the example in steam_api.h, delivering to Python. gameserver: the game server pipe
+// (a few callback ids are reused between the user and game server domains).
+void pump(HSteamPipe pipe, bool gameserver) {
     if (!pipe) return;
+    auto conv = [gameserver](int id, const void *d, size_t n) { return gameserver ? convert_gs(id, d, n) : convert(id, d, n); };
     SteamAPI_ManualDispatch_RunFrame(pipe);
     CallbackMsg_t msg;
     while (SteamAPI_ManualDispatch_GetNextCallback(pipe, &msg)) {
@@ -49,17 +55,27 @@ void run_callbacks() {
             if (SteamAPI_ManualDispatch_GetAPICallResult(pipe, done->m_hAsyncCall, buf.data(),
                                                          (int)done->m_cubParam, done->m_iCallback,
                                                          &failed)) {
-                obj = convert(done->m_iCallback, buf.data(), done->m_cubParam);
+                obj = conv(done->m_iCallback, buf.data(), done->m_cubParam);
             } else {
                 failed = true;
             }
             if (g_on_call_result.is_valid())
                 g_on_call_result((uint64)done->m_hAsyncCall, obj, failed);
         }
-        nb::object obj = convert(msg.m_iCallback, msg.m_pubParam, (size_t)msg.m_cubParam);
+        nb::object obj = conv(msg.m_iCallback, msg.m_pubParam, (size_t)msg.m_cubParam);
         if (!obj.is_none() && g_on_callback.is_valid()) g_on_callback(obj);
     }
     swpy_drain_posted();  // hooks and matchmaking responses queued while Steam ran
+}
+
+void run_callbacks() {
+    swpy_drain_posted();
+    if (g_manual_dispatch) pump(SteamAPI_GetHSteamPipe(), false);
+}
+
+void run_gameserver_callbacks() {
+    swpy_drain_posted();
+    if (g_manual_dispatch) pump(SteamGameServer_GetHSteamPipe(), true);
 }
 
 void bind_steamid(nb::module_ &m) {
@@ -140,6 +156,29 @@ void bind_core(nb::module_ &m) {
         return std::make_tuple(r, swpy::to_str(err, sizeof(err)));
     }, "Initialize the Steam API. Returns (ESteamAPIInitResult, error message).");
 
+    m.def("SteamGameServer_InitEx", [](uint32 unIP, uint16 usGamePort, uint16 usQueryPort, EServerMode eServerMode,
+                                       const char *pchVersionString) {
+        SteamErrMsg err{};
+        ESteamAPIInitResult r = SteamGameServer_InitEx(unIP, usGamePort, usQueryPort, eServerMode, pchVersionString, &err);
+        if (r == k_ESteamAPIInitResult_OK) enable_manual_dispatch();
+        return std::make_tuple(r, swpy::to_str(err, sizeof(err)));
+    }, nb::arg("unIP"), nb::arg("usGamePort"), nb::arg("usQueryPort"), nb::arg("eServerMode"),
+       nb::arg("pchVersionString"), "Returns (ESteamAPIInitResult, error message).");
+    m.def("SteamGameServer_Init", [](uint32 unIP, uint16 usGamePort, uint16 usQueryPort, EServerMode eServerMode,
+                                     const char *pchVersionString) {
+        bool ok = SteamGameServer_Init(unIP, usGamePort, usQueryPort, eServerMode, pchVersionString);
+        if (ok) enable_manual_dispatch();
+        return ok;
+    }, nb::arg("unIP"), nb::arg("usGamePort"), nb::arg("usQueryPort"), nb::arg("eServerMode"),
+       nb::arg("pchVersionString"));
+    m.def("SteamGameServer_Shutdown", &SteamGameServer_Shutdown);
+    m.def("SteamGameServer_RunCallbacks", &run_gameserver_callbacks,
+          "Dispatch game server callbacks and call results to registered Python handlers.");
+    m.def("SteamGameServer_BSecure", &SteamGameServer_BSecure);
+    m.def("SteamGameServer_GetSteamID", []() { return CSteamID(SteamGameServer_GetSteamID()); });
+    m.def("SteamGameServer_GetHSteamPipe", &SteamGameServer_GetHSteamPipe);
+    m.def("SteamGameServer_GetHSteamUser", &SteamGameServer_GetHSteamUser);
+
     m.def("SteamAPI_Shutdown", []() {
         SteamAPI_Shutdown();
         g_manual_dispatch = false;
@@ -190,5 +229,5 @@ NB_MODULE(_steamworks, m) {
     swpy_bind_hooks(m);
     swpy_bind_matchmaking(m);
     bind_core(m);
-    swpy_register_converters(g_converters);
+    swpy_register_converters(g_converters, g_converters_gs);
 }

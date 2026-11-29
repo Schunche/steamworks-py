@@ -149,4 +149,4 @@ void swpy_clear_matchmaking();
 void swpy_clear_hooks();                // drop all hook handlers (at exit)
 void swpy_drain_posted();               // run Python handlers queued from Steam threads
 void swpy_bind_extras(nb::module_ &m);  // hand-written wrappers, extras.cpp
-void swpy_register_converters(swpy::ConverterMap &r);
+void swpy_register_converters(swpy::ConverterMap &r, swpy::ConverterMap &gs);

@@ -58,7 +58,7 @@ Never commit SDK files to this repo.
 Module by module, goal is the full API:
 1. Core init + `ISteamUser` (done)
 2. `ISteamUserStats` (done)
-3. Remaining interfaces: all bound except `ISteamClient` and `ISteamGameServer*` (next). Hand-written wrappers live in `src/cpp/extras.cpp`, `hooks.cpp` and `matchmaking.cpp`; `config.HAND_WRITTEN` and `config.UNSUPPORTED` (types missing from the public SDK) are reported in `codegen_report.txt`
+3. Remaining interfaces: all bound (incl. game server) except `ISteamClient`. Hand-written wrappers live in `src/cpp/extras.cpp`, `hooks.cpp` and `matchmaking.cpp`; `config.HAND_WRITTEN` and `config.UNSUPPORTED` (types missing from the public SDK) are reported in `codegen_report.txt`
 
 ## Layout
 
