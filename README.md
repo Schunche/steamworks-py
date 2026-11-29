@@ -21,13 +21,23 @@ The SDK is **not** bundled. You download it from Valve and point the installer a
 
 ## Planned install
 
-Requirements: Python 3.15+, a C++ compiler, and the latest Steamworks SDK.
+Requirements: Python 3.15+, a C++ compiler, and the latest Steamworks SDK
+(download it from https://partner.steamgames.com/downloads/list; a free Steamworks account is required).
 
 ```sh
-STEAMWORKS_SDK=/path/to/steamworks_sdk pip install steamworks-py
+pip install steamworks-py
 ```
 
-The module is built at install time against your SDK headers.
+The installer looks for the SDK zip (or an extracted SDK folder) in the current directory
+and `~/Downloads`, and uses the newest version it finds. To point it somewhere else,
+set `STEAMWORKS_SDK` to the zip or folder:
+
+```sh
+STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-py
+```
+
+The module is built at install time against your SDK headers. If no SDK is found,
+the error tells you exactly where to get it and what to run next.
 
 ## Platforms
 
