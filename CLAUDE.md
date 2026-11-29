@@ -55,7 +55,7 @@ Never commit SDK files to this repo.
 Module by module, goal is the full API:
 1. Core init + `ISteamUser` (done)
 2. `ISteamUserStats` (done)
-3. Remaining interfaces (ISteamFriends, ISteamUtils, ISteamApps done)
+3. Remaining interfaces: all except ISteamClient, ISteamGameServer*, the matchmaking `*Response` shim and ~80 methods listed in `codegen_report.txt` (callbacks/function pointers, `SteamNetworkingMessage_t**`, string arrays, in/out sizes) which need hand-written wrappers
 
 ## Layout
 
@@ -66,3 +66,9 @@ Module by module, goal is the full API:
   never committed.
 - `src/steamworks/` : Python package; `CCallback` / `CCallResult` (sync, run inside `SteamAPI_RunCallbacks`).
 - Dev: `python3.15 -m venv v && v/bin/pip install . pytest && v/bin/python -I -m pytest tests`.
+
+## Generator safety rules
+
+Pointer params are never guessed: a non-const pointer next to a count/size param must be classified by the
+JSON annotation (`out_array_count`, `array_count`, ...) or `config.OVERRIDES` (`in_array`, `out_array[:expr]`),
+otherwise the method is skipped and reported. Never bind an array pointer as a single element.
