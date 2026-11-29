@@ -87,3 +87,25 @@ EXCLUDE_CONSTS: set[str] = {
     "k_cbMaxSteamDatagramGameCoordinatorServerLoginSerialized",
     "k_cbSteamNetworkingSocketsFakeUDPPortRecommendedMTU", "k_cbSteamNetworkingSocketsFakeUDPPortMaxMessageSize",
 }
+
+# Bound by hand in src/cpp/extras.cpp or hooks.cpp. The generator skips these without counting
+# them as unbound; keep this list in sync when adding wrappers.
+HAND_WRITTEN: set[str] = {
+    "ISteamNetworkingMessages::ReceiveMessagesOnChannel",
+    "ISteamNetworkingSockets::ReceiveMessagesOnConnection", "ISteamNetworkingSockets::ReceiveMessagesOnPollGroup",
+    "ISteamNetworkingSockets::SendMessages", "ISteamNetworkingUtils::AllocateMessage",
+    "ISteamHTMLSurface::MouseUp", "ISteamHTMLSurface::MouseDown", "ISteamHTMLSurface::MouseDoubleClick",
+    "ISteamHTMLSurface::KeyDown", "ISteamHTMLSurface::KeyUp", "ISteamHTMLSurface::KeyChar",
+    "ISteamHTMLSurface::FileLoadDialogResponse",
+    "ISteamUtils::SetWarningMessageHook", "ISteamInput::EnableActionEventCallbacks",
+    "ISteamNetworkingUtils::SetDebugOutputFunction",
+    "ISteamNetworkingUtils::SetGlobalCallback_SteamNetConnectionStatusChanged",
+    "ISteamNetworkingUtils::SetGlobalCallback_SteamNetAuthenticationStatusChanged",
+    "ISteamNetworkingUtils::SetGlobalCallback_SteamRelayNetworkStatusChanged",
+    "ISteamNetworkingUtils::SetGlobalCallback_FakeIPResult",
+    "ISteamNetworkingUtils::SetGlobalCallback_MessagesSessionRequest",
+    "ISteamNetworkingUtils::SetGlobalCallback_MessagesSessionFailed",
+    "ISteamNetworkingUtils::GetRelayNetworkStatus", "ISteamNetworkingSockets::GetAuthenticationStatus",
+    "ISteamNetworkingSockets::GetFakeIP",
+    "ISteamNetworkingUtils::SetConfigValue", "ISteamNetworkingUtils::GetConfigValue",
+}

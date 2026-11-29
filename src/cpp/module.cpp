@@ -9,11 +9,16 @@ nb::object g_on_callback;     // f(callback_struct)
 nb::object g_on_call_result;  // f(hAPICall, callback_struct_or_None, bIOFailure)
 bool g_manual_dispatch = false;
 
-nb::object convert(int id, const void *data, size_t size) {
+}  // namespace
+
+nb::object swpy_convert(int id, const void *data, size_t size) {
     auto it = g_converters.find(id);
     if (it == g_converters.end() || size < it->second.size) return nb::none();
     return it->second.fn(data);
 }
+
+namespace {
+nb::object convert(int id, const void *data, size_t size) { return swpy_convert(id, data, size); }
 
 void enable_manual_dispatch() {
     if (!g_manual_dispatch) {
@@ -24,6 +29,7 @@ void enable_manual_dispatch() {
 
 // Same loop as the example in steam_api.h, delivering to Python.
 void run_callbacks() {
+    swpy_drain_posted();
     if (!g_manual_dispatch) return;
     HSteamPipe pipe = SteamAPI_GetHSteamPipe();
     if (!pipe) return;
@@ -155,6 +161,7 @@ void bind_core(nb::module_ &m) {
     m.def("_clear_dispatchers", []() {
         g_on_callback = nb::object();
         g_on_call_result = nb::object();
+        swpy_clear_hooks();
     });
     // Test hook: deliver a raw callback struct through the normal conversion path.
     m.def("_dispatch_raw", [](int id, nb::bytes data) {
@@ -179,6 +186,7 @@ NB_MODULE(_steamworks, m) {
     swpy_bind_callbacks(m);
     swpy_bind_interfaces(m);
     swpy_bind_extras(m);
+    swpy_bind_hooks(m);
     bind_core(m);
     swpy_register_converters(g_converters);
 }
