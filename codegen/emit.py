@@ -18,7 +18,16 @@ import re
 from dataclasses import dataclass, field
 
 from . import config
+from .docs import Docs, cpp_literal
 from .model import Api, TypeInfo
+
+
+DOCS = Docs()  # set by generate(); documentation comments from the user's SDK headers
+
+
+def _doc_arg(text: str) -> str:
+    lit = cpp_literal(text)
+    return f", {lit}" if lit else ""
 
 
 class Unsupported(Exception):
@@ -404,7 +413,8 @@ def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, sect
     if collide:
         return _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, rep, section, key)
     rep.ok(section)
-    d = f'        .def("{pyname}", []({params}) {{\n            {inner}\n        }}{args})'
+    mdoc = DOCS.method(owner, mname)
+    d = f'        .def("{pyname}", []({params}) {{\n            {inner}\n        }}{args}{_doc_arg(mdoc)})'
     first[(pyname, sig)] = (d, (params, args, body, out_t), None)
     return d
 
@@ -443,7 +453,7 @@ def _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, r
                   f'            }}\n            if (kind != 0)\n'
                   f'                throw nb::type_error("{pyname}: type must be int, float or a ctypes number type");\n'
                   f'            {{\n                {wrap(pair[int_o])}\n            }}\n'
-                  f'        }}{a1}, nb::arg("type") = nb::borrow((PyObject *)&PyLong_Type))')
+                  f'        }}{a1}, nb::arg("type") = nb::borrow((PyObject *)&PyLong_Type){_doc_arg(DOCS.method(key.split("::")[0], pyname))})')
     first[(pyname, sig)] = (merged_def, (p1, a1, b1, o1), d1)
     rep.ok(section)
     rep.note(section, f"{key.split('::')[0]}::{pyname}: int/float overloads merged into {pyname}(..., type=int)")
@@ -474,7 +484,7 @@ def field_getter(api: Api, f: dict, acc: str) -> tuple[str, bool] | None:
 
 def emit_struct(api: Api, s: dict, rep: Report, sigs_unused=None) -> str:
     name = s["struct"]
-    lines = [f'    {{\n    auto cls = nb::class_<{name}>(m, "{name}");',
+    lines = [f'    {{\n    auto cls = nb::class_<{name}>(m, "{name}"{_doc_arg(DOCS.classes.get(name, ""))});',
              f"    swpy::add_default_init<{name}>(cls);",
              f"    swpy::add_copy<{name}>(cls);"]
     for f in s["fields"]:
@@ -491,9 +501,10 @@ def emit_struct(api: Api, s: dict, rep: Report, sigs_unused=None) -> str:
         t = TypeInfo.parse(f["fieldtype"])
         if settable:
             lines.append(f'    cls.def_prop_rw("{fn}", [](const {name} &self) {{ return {expr}; }}, '
-                         f'[]({name} &self, {t.base} v) {{ self.{fn} = v; }});')
+                         f'[]({name} &self, {t.base} v) {{ self.{fn} = v; }}{_doc_arg(DOCS.fields.get(f"{name}::{fn}", ""))});')
         else:
-            lines.append(f'    cls.def_prop_ro("{fn}", [](const {name} &self) {{ return {expr}; }});')
+            lines.append(f'    cls.def_prop_ro("{fn}", [](const {name} &self) {{ return {expr}; }}'
+                         f'{_doc_arg(DOCS.fields.get(f"{name}::{fn}", ""))});')
     sigs: dict[str, set[tuple]] = {}
     meth = []
     for m in s.get("methods", []):
@@ -512,7 +523,7 @@ def emit_callback(api: Api, s: dict, rep: Report) -> tuple[str, str]:
     cstr = [f["fieldname"] for f in s["fields"] if TypeInfo.parse(f["fieldtype"]).base == "char"
             and TypeInfo.parse(f["fieldtype"]).ptr == 1]
     holder = f"swpy::CbHolder<{name}, {len(cstr)}>"
-    lines = [f'    {{\n    auto cls = nb::class_<{holder}>(m, "{name}");',
+    lines = [f'    {{\n    auto cls = nb::class_<{holder}>(m, "{name}"{_doc_arg(DOCS.classes.get(name, ""))});',
              f'    cls.attr("k_iCallback") = (int){s["callback_id"]};',
              f'    cls.def("__repr__", [](nb::handle self) {{ return swpy::struct_repr(self); }});']
     fields_py = []
@@ -520,7 +531,8 @@ def emit_callback(api: Api, s: dict, rep: Report) -> tuple[str, str]:
         fn = f["fieldname"]
         if fn in cstr:
             k = cstr.index(fn)
-            lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return self.s[{k}]; }});')
+            lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return self.s[{k}]; }}'
+                         f'{_doc_arg(DOCS.fields.get(f"{name}::{fn}", ""))});')
             fields_py.append(fn)
             continue
         g = field_getter(api, f, "self.v")
@@ -528,7 +540,8 @@ def emit_callback(api: Api, s: dict, rep: Report) -> tuple[str, str]:
             rep.skip("cb-fields", f"{name}.{fn}", f"type '{f['fieldtype']}'")
             continue
         rep.ok("cb-fields")
-        lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return {g[0]}; }});')
+        lines.append(f'    cls.def_prop_ro("{fn}", [](const {holder} &self) {{ return {g[0]}; }}'
+                     f'{_doc_arg(DOCS.fields.get(f"{name}::{fn}", ""))});')
         fields_py.append(fn)
     flist = ", ".join(f'"{x}"' for x in fields_py)
     lines.append(f'    cls.attr("__fields__") = nb::make_tuple({flist});')
@@ -548,7 +561,9 @@ HEADER = """// GENERATED by codegen from steam_api.json. Do not edit.
 """
 
 
-def generate(api: Api) -> tuple[dict[str, str], Report]:
+def generate(api: Api, docs: Docs | None = None) -> tuple[dict[str, str], Report]:
+    global DOCS
+    DOCS = docs or Docs()
     rep = Report()
     files: dict[str, str] = {}
 
@@ -558,9 +573,9 @@ def generate(api: Api) -> tuple[dict[str, str], Report]:
         if name in config.EXCLUDE_ENUMS:
             rep.skip("enums", name, "excluded in config")
             continue
-        out.append(f'    nb::enum_<{name}>(m, "{name}", nb::is_arithmetic())')
+        out.append(f'    nb::enum_<{name}>(m, "{name}", nb::is_arithmetic(){_doc_arg(DOCS.enums.get(name, ""))})')
         for v in e["values"]:
-            out.append(f'        .value("{v["name"]}", {v["name"]})')
+            out.append(f'        .value("{v["name"]}", {v["name"]}{_doc_arg(DOCS.enum_values.get(f"{name}::{v["name"]}", ""))})')
         out.append("        .export_values();")
         rep.ok("enums")
     out.append("}\n")
@@ -622,7 +637,7 @@ def generate(api: Api) -> tuple[dict[str, str], Report]:
                 meth[meth.index(orig)] = x  # replace the first overload with the merged method
             else:
                 meth.append(x)
-        out.append(f'    nb::class_<{iname}>(m, "{iname}")')
+        out.append(f'    nb::class_<{iname}>(m, "{iname}"{_doc_arg(DOCS.classes.get(iname, ""))})')
         out.extend(meth)
         out[-1] += ";"
         for acc in itf.get("accessors", []):
