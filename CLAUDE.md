@@ -50,8 +50,8 @@ Never commit SDK files to this repo.
 ## Roadmap
 
 Module by module, goal is the full API:
-1. Core init + `ISteamUser`
-2. `ISteamUserStats`
+1. Core init + `ISteamUser` (done)
+2. `ISteamUserStats` (done)
 3. Remaining interfaces
 
 ## Layout
