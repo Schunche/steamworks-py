@@ -335,6 +335,9 @@ def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, sect
     if key in config.EXCLUDE_METHODS:
         rep.skip(section, key, "excluded in config")
         return None
+    if key in config.HAND_WRITTEN:
+        rep.ok("hand-written")
+        return None
     pyname = mname
     if mname.startswith("operator"):
         if mname == "operator==":

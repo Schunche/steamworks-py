@@ -145,3 +145,18 @@ def test_handwritten_wrappers():
     assert sw.ISteamHTMLSurface.k_eHTMLKeyModifier_ShiftDown == 4
     assert "Sequence[steamworks._steamworks.SteamNetworkingConfigValue_t]" in doc(sw.ISteamNetworkingSockets.CreateListenSocketIP)
     assert hasattr(sw.ISteamNetworkingSockets, "ConfigureConnectionLanes")
+
+
+def test_hooks_are_delivered_from_run_callbacks():
+    got: list[Any] = []
+    core._test_hook(0, lambda *a: got.append(("warn", a)))
+    core._test_hook(2, lambda *a: got.append(("dbg", a)))
+    core._test_hook(5, lambda st: got.append(("relay", st)))
+    assert got == []  # queued, not run on the posting thread
+    sw.SteamAPI_RunCallbacks()
+    kinds = [g[0] for g in got]
+    assert kinds == ["warn", "dbg", "relay"]
+    assert got[0][1] == (2, "warn")
+    assert got[2][1].m_eAvail == sw.ESteamNetworkingAvailability.k_ESteamNetworkingAvailability_Current
+    assert hasattr(sw.ISteamUtils, "SetWarningMessageHook")
+    assert hasattr(sw.ISteamNetworkingUtils, "SetGlobalCallback_FakeIPResult")
