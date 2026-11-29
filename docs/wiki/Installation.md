@@ -48,7 +48,7 @@ python scripts/install_compiler.py            # asks first
 python scripts/install_compiler.py --dry-run  # only show what it would run
 ```
 
-An optional helper script that installs a compiler for you is **planned**.
+An optional helper script, `scripts/install_compiler.py`, installs a compiler for you (it asks first).
 
 ## Verify
 

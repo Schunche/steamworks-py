@@ -69,4 +69,12 @@ Function-pointer APIs such as `SetWarningMessageHook` accept a Python callable. 
 
 ## Not available
 
-Methods whose types are missing from the public SDK are unsupported by design. `ISteamClient` and `ISteamGameServer*` are **planned**.
+Methods whose types are missing from the public SDK are unsupported by design. `ISteamClient` is not bound. `ISteamGameServer*` is bound: use `SteamGameServer_InitEx` and `SteamGameServer_RunCallbacks`.
+
+## Docstrings
+
+Docs in hovers and `.pyi` stubs are extracted at build time from the comments in your own SDK headers; we never ship Valve's text.
+
+## Messages, hooks and matchmaking
+
+`SteamNetworkingMessage_t` results are owned wrappers that release themselves. Hooks (warning, debug output, global callbacks) and the `ISteamMatchmaking*Response` objects (any Python object with the interface's methods) are delivered from `SteamAPI_RunCallbacks()`, never on a Steam thread.

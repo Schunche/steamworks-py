@@ -28,4 +28,4 @@ Yes: use app ID 480 (Spacewar).
 Not yet; the planned name is `steamworks-py`, the import name is `steamworks`.
 
 **Can I write a game server with it?**
-`ISteamGameServer*` bindings are planned.
+`ISteamGameServer*` is bound.

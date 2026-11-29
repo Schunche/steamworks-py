@@ -29,9 +29,10 @@ print(sw.SteamUser().GetSteamID())
 | `ISteamUser`, `ISteamUserStats` | working |
 | All other client interfaces (friends, apps, utils, matchmaking, UGC, inventory, networking, input, ...) | bound |
 | Matchmaking `*Response` interfaces | bound via a C++ shim |
-| `ISteamClient`, `ISteamGameServer*` | planned |
+| `ISteamGameServer*` | done |
+| `ISteamClient` | not bound |
 | Android | planned |
-| Optional C++ compiler installer script | planned |
+| Optional C++ compiler installer script | done |
 
 Only the desktop platforms are targeted first: Windows (32/64-bit), Linux (32/64-bit, arm64) and macOS. Only the latest SDK (currently 1.65) is supported.
 
