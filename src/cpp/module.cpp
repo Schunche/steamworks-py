@@ -147,6 +147,7 @@ void bind_core(nb::module_ &m) {
     m.def("SteamAPI_GetHSteamPipe", &SteamAPI_GetHSteamPipe);
     m.def("SteamAPI_GetHSteamUser", &SteamAPI_GetHSteamUser);
 
+    m.def("_type_kind", [](nb::handle t) { return swpy::type_kind(t); });  // test hook
     m.def("_set_dispatchers", [](nb::object on_callback, nb::object on_call_result) {
         g_on_callback = std::move(on_callback);
         g_on_call_result = std::move(on_call_result);

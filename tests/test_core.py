@@ -116,3 +116,12 @@ def test_unsafe_pointer_methods_use_lists():
     # hand-written wrapper needed, deliberately not bound
     assert not hasattr(sw.ISteamVideo, "GetOPFStringForApp")
     assert not hasattr(sw.ISteamInventory, "GetResultItems")
+
+def test_type_selector_accepts_ctypes():
+    import ctypes
+    us = sw.ISteamUserStats
+    assert "type" in us.GetStat.__doc__
+    # Without Steam there is no interface instance, so check the C++ selector directly.
+    kinds = sw._steamworks._type_kind
+    assert [kinds(t) for t in (int, float, ctypes.c_int32, ctypes.c_int64, ctypes.c_uint32,
+                               ctypes.c_float, ctypes.c_double, str)] == [0, 1, 0, 0, 0, 1, 1, -1]
