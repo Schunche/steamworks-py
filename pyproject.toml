@@ -40,3 +40,7 @@ sdist.exclude = ["sdk/", "steamworks_sdk*", "build/", "steam_appid.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+# Use the installed package first: src/ lacks the generated .pyi stubs.
+extraPaths = [".venv/lib/python3.15/site-packages", ".venv/Lib/site-packages"]
