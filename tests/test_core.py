@@ -56,3 +56,24 @@ def test_callback_fields_and_call_result():
 def test_init_without_steam_fails_cleanly():
     ok = sw.SteamAPI_Init()
     assert ok is False
+
+
+def test_userstats_methods_and_merged_overloads():
+    for name in ("GetStat", "SetStat", "GetUserStat", "GetGlobalStat", "GetAchievement",
+                 "SetAchievement", "StoreStats", "RequestUserStats", "FindLeaderboard",
+                 "GetAchievementProgressLimits", "UploadLeaderboardScore"):
+        assert hasattr(sw.ISteamUserStats, name)
+    assert sw.SteamUserStats() is None
+    doc = sw.ISteamUserStats.GetStat.__doc__
+    assert "type" in doc
+
+
+def test_userstats_callbacks():
+    got = []
+    cb = sw.CCallback(sw.UserStatsReceived_t, got.append)
+    # m_nGameID(u64), m_eResult(int), m_steamIDUser(u64)
+    raw = struct.pack("<QiQ", 480, 1, 76561197960287930)
+    sw._steamworks._dispatch_raw(sw.UserStatsReceived_t.k_iCallback, raw)
+    assert got[0].m_nGameID == 480 and got[0].m_eResult == sw.EResult.k_EResultOK
+    assert int(got[0].m_steamIDUser) == 76561197960287930
+    cb.Unregister()
