@@ -178,6 +178,7 @@ NB_MODULE(_steamworks, m) {
     swpy_bind_structs(m);
     swpy_bind_callbacks(m);
     swpy_bind_interfaces(m);
+    swpy_bind_extras(m);
     bind_core(m);
     swpy_register_converters(g_converters);
 }

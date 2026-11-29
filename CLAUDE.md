@@ -58,7 +58,7 @@ Never commit SDK files to this repo.
 Module by module, goal is the full API:
 1. Core init + `ISteamUser` (done)
 2. `ISteamUserStats` (done)
-3. Remaining interfaces: all except ISteamClient, ISteamGameServer*, the matchmaking `*Response` shim and ~80 methods listed in `codegen_report.txt` (callbacks/function pointers, `SteamNetworkingMessage_t**`, string arrays, in/out sizes) which need hand-written wrappers
+3. Remaining interfaces: all except ISteamClient, ISteamGameServer*, the matchmaking `*Response` shim and the ~74 methods listed in `codegen_report.txt` (function-pointer callbacks, string arrays, in/out sizes, matchmaking server lists, relay tickets) which need hand-written wrappers in `src/cpp/extras.cpp`
 
 ## Layout
 

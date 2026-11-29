@@ -50,6 +50,7 @@ def cpp_value_type(api: Api, name: str) -> str:
 
 
 _COUNT_NAME_RE2 = re.compile(r"(Count|Length|Num[A-Z]|Quantity)|^c[A-Z]|^n[A-Z]|^un[A-Z]")
+_PREV_CNT_RE = re.compile(r"^(nOptions|nNumLanes)$")
 _STRUCT_CNT_RE = re.compile(r"(Count|Length|Num[A-Z]|Quantity|Max|^nOptions$|^nLanes$)")
 _COUNT_NAME_RE = re.compile(r"(Max|Sz$|Size$)|^cub[A-Z]")
 _AMBIG_CNT_RE = re.compile(r"(Num[A-Z]|Count|Length|Quantity|Max|Sz$|Size$)")
@@ -103,6 +104,15 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 raise Unsupported(f"{name}: out_bytes needs a following capacity param")
             role[i] = r or "out_bytes"
             role[nxt] = f"cap:{i}"
+        elif (t.const and t.ptr == 1 and not t.ref and i > 0 and is_int_val(i - 1)
+              and _PREV_CNT_RE.search(names[i - 1]) and (api.value_kind(t.base) in ("arith", "enum", "struct"))
+              and t.base not in ("char", "void") and "array_count" not in p):
+            role[i] = "in_array_prev"
+            if (i - 1) in hidden:  # shared count between several arrays: lengths must agree
+                other = hidden[i - 1].split(")", 1)[1].rsplit(".size()", 1)[0]
+                b.pre.append(f'if ({name}.size() != {other}.size()) '
+                             f'throw nb::value_error("{name} and {other} must have the same length");')
+            hidden[i - 1] = f"({types[i - 1].base}){name}.size()"
         elif "out_array_count" in p and not t.const and t.ptr == 1 and r is None:
             cnt = p["out_array_count"]
             if cnt in names or api.value_kind(t.base) is None:
@@ -160,6 +170,12 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 b.ret_len_buf = name
             else:
                 b.outs.append(f"OUTBUF:{name}:{cap}")
+            continue
+        if r == "in_array_prev":
+            b.decls.append(f"std::vector<{t.base}> {name}")
+            b.args.append(f'nb::arg("{name}")')
+            b.call.append(f"(const {t.base} *){name}.data()")
+            b.pysig.append(f"list[{t.base}]")
             continue
         if r and r.startswith("out_array"):
             cap = fixed_cap.get(i) or names[i + 1]

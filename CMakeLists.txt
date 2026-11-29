@@ -86,6 +86,7 @@ add_custom_command(
 # ---------------------------------------------------------------- module
 nanobind_add_module(_steamworks NB_STATIC
   src/cpp/module.cpp
+  src/cpp/extras.cpp
   ${GEN_SOURCES})
 target_include_directories(_steamworks PRIVATE
   "${STEAMWORKS_SDK_DIR}/public"

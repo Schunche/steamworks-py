@@ -67,12 +67,13 @@ EXCLUDE_METHODS: set[str] = {
     "ISteamInventory::GetItemsWithPrices",
     # Struct array outputs.
     "ISteamParties::GetAvailableBeaconLocations", "ISteamInventory::GetResultItems", "ISteamRemotePlay::GetInput",
-    # Count precedes the arrays.
-    "ISteamNetworkingSockets::ConfigureConnectionLanes",
     "MatchMakingKeyValuePair_t::Construct", "gameserveritem_t::Construct", "servernetadr_t::Construct",
 }
 # Declared in the JSON but not usable from the public headers (opaque or private).
-EXCLUDE_STRUCTS: set[str] = {"SteamDatagramHostedAddress", "SteamDatagramGameCoordinatorServerLogin"}
+EXCLUDE_STRUCTS: set[str] = {
+    "SteamDatagramHostedAddress", "SteamDatagramGameCoordinatorServerLogin",
+    "SteamNetworkingMessage_t",  # hand-written in src/cpp/extras.cpp (owned, must be Release()d)
+}
 # "Struct.field" or "Struct.*": fields that are private or inside a union in the headers.
 EXCLUDE_FIELDS: set[str] = {
     "servernetadr_t.*", "gameserveritem_t.m_szServerName",
