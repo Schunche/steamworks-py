@@ -138,6 +138,17 @@ HAND_WRITTEN: set[str] = {
 
 # Intentionally not bound, with the reason. The public SDK only forward-declares or omits these types,
 # or the method takes a raw pointer that has no safe Python form.
+# Methods whose parameter type is missing from the public SDK. If the user's SDK does define the type
+# (full definition, not a forward declaration), the method is bound automatically.
+UNSUPPORTED_NEEDS: dict[str, str] = {
+    "ISteamNetworkingSockets::ReceivedRelayAuthTicket": "SteamDatagramRelayAuthTicket",
+    "ISteamNetworkingSockets::FindRelayAuthTicketForServer": "SteamDatagramRelayAuthTicket",
+    "ISteamNetworkingSockets::GetHostedDedicatedServerAddress": "SteamDatagramHostedAddress",
+    "ISteamNetworkingSockets::GetGameCoordinatorServerLogin": "SteamDatagramGameCoordinatorServerLogin",
+    "ISteamNetworkingSockets::ConnectP2PCustomSignaling": "ISteamNetworkingConnectionSignaling",
+    "ISteamNetworkingSockets::ReceivedP2PCustomSignal": "ISteamNetworkingSignalingRecvContext",
+}
+
 UNSUPPORTED: dict[str, str] = {
     "ISteamNetworkingSockets::ReceivedRelayAuthTicket": "SteamDatagramRelayAuthTicket is not in the public SDK",
     "ISteamNetworkingSockets::FindRelayAuthTicketForServer": "SteamDatagramRelayAuthTicket is not in the public SDK",
@@ -146,5 +157,5 @@ UNSUPPORTED: dict[str, str] = {
     "ISteamNetworkingSockets::ConnectP2PCustomSignaling": "ISteamNetworkingConnectionSignaling is only forward-declared in the public SDK",
     "ISteamNetworkingSockets::ReceivedP2PCustomSignal": "ISteamNetworkingSignalingRecvContext is only forward-declared in the public SDK",
     "ISteamNetworkingUtils::SetGlobalConfigValuePtr": "raw pointer config values have no safe Python form (use the SetGlobalCallback_* methods)",
-    "ISteamInput::SetDualSenseTriggerEffect": "ScePadTriggerEffectParam is a PlayStation SDK type",
+    "ISteamInput::SetDualSenseTriggerEffect": "ScePadTriggerEffectParam is a PlayStation-style struct that is not described in steam_api.json",
 }

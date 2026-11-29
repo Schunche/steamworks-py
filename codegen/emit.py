@@ -355,7 +355,7 @@ def emit_method(api: Api, self_type: str, owner: str, m: dict, rep: Report, sect
     if key in config.EXCLUDE_METHODS:
         rep.skip(section, key, "excluded in config")
         return None
-    if key in config.UNSUPPORTED:
+    if key in config.UNSUPPORTED and config.UNSUPPORTED_NEEDS.get(key) not in DOCS.defined:
         rep.counts.setdefault("unsupported", [0, 0])[1] += 1
         rep.lines.append(f"[unsupported] {key}: {config.UNSUPPORTED[key]}")
         return None
