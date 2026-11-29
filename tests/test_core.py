@@ -98,6 +98,25 @@ def test_out_array_methods_are_bounded():
     assert "list[" in sw.ISteamUserStats.GetDownloadedLeaderboardEntry.__doc__
 
 
+def test_all_interfaces_and_accessors():
+    for acc in ("SteamUGC", "SteamRemoteStorage", "SteamInput", "SteamInventory", "SteamNetworkingSockets",
+                "SteamNetworkingMessages", "SteamHTTP", "SteamMatchmaking", "SteamScreenshots", "SteamTimeline"):
+        assert getattr(sw, acc)() is None, acc
+    assert sw.SteamGameServerUtils() is None
+    for cls in (sw.ISteamUGC, sw.ISteamInput, sw.ISteamInventory, sw.ISteamNetworkingSockets):
+        assert cls.__name__.startswith("ISteam")
+
+
+def test_unsafe_pointer_methods_use_lists():
+    # input/output arrays are lists, never a single element behind a pointer
+    assert "list[" in sw.ISteamInput.GetConnectedControllers.__doc__
+    assert "Sequence[int]" in sw.ISteamUGC.StartPlaytimeTracking.__doc__
+    assert "Sequence[int]" in sw.ISteamUGC.CreateQueryUGCDetailsRequest.__doc__
+    assert "Sequence[int]" in sw.ISteamUserStats.UploadLeaderboardScore.__doc__
+    # hand-written wrapper needed, deliberately not bound
+    assert not hasattr(sw.ISteamVideo, "GetOPFStringForApp")
+    assert not hasattr(sw.ISteamInventory, "GetResultItems")
+
 def test_type_selector_accepts_ctypes():
     import ctypes
     us = sw.ISteamUserStats

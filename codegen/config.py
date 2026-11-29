@@ -9,15 +9,36 @@ generic rules skipped or got wrong.
 # Roadmap: 1. ISteamUser  2. ISteamUserStats  3. everything else.
 INTERFACES = [
     "ISteamUser",
-    "ISteamUserStats",
     "ISteamFriends",
     "ISteamUtils",
+    "ISteamMatchmaking",
+    "ISteamMatchmakingServers",
+    "ISteamParties",
+    "ISteamRemoteStorage",
+    "ISteamUserStats",
     "ISteamApps",
+    "ISteamNetworking",
+    "ISteamScreenshots",
+    "ISteamMusic",
+    "ISteamHTTP",
+    "ISteamInput",
+    "ISteamController",
+    "ISteamUGC",
+    "ISteamHTMLSurface",
+    "ISteamInventory",
+    "ISteamTimeline",
+    "ISteamVideo",
+    "ISteamParentalSettings",
+    "ISteamRemotePlay",
+    "ISteamNetworkingMessages",
+    "ISteamNetworkingSockets",
+    "ISteamNetworkingUtils",
 ]
 
 # Per-method parameter role overrides, keyed "Class::Method" -> {param: role}.
 # Roles:
 #   in_bytes            void*/uint8* + following size param, treated as input bytes
+#   in_array            T* + following count param, passed as a list
 #   out_array[:expr]    T* + following count param, returned as list trimmed to C++ expr
 #                       (default: the count; `r` is the call's return value)
 #   out_bytes           void*/uint8* + following capacity param, returned as bytes
@@ -30,6 +51,11 @@ OVERRIDES: dict[str, dict[str, str]] = {
     "ISteamUser::RequestEncryptedAppTicket": {"pDataToInclude": "in_bytes"},
     "ISteamUserStats::GetGlobalStatHistory": {"pData": "out_array:r"},
     "ISteamUserStats::GetDownloadedLeaderboardEntry": {"pDetails": "out_array:pLeaderboardEntry.m_cDetails"},
+    "ISteamUGC::CreateQueryUGCDetailsRequest": {"pvecPublishedFileID": "in_array"},
+    "ISteamUGC::StartPlaytimeTracking": {"pvecPublishedFileID": "in_array"},
+    "ISteamUGC::StopPlaytimeTracking": {"pvecPublishedFileID": "in_array"},
+    "ISteamUGC::SetItemsDisabledLocally": {"pvecPublishedFileIDs": "in_array"},
+    "ISteamUGC::SetSubscriptionsLoadOrder": {"pvecPublishedFileIDs": "in_array"},
     "ISteamApps::GetInstalledDepots": {"pvecDepots": "out_array:r"},
     "ISteamUser::InitiateGameConnection_DEPRECATED": {"pAuthBlob": "out_bytes_ret_len"},
 }
@@ -37,6 +63,12 @@ OVERRIDES: dict[str, dict[str, str]] = {
 # Anything here is skipped entirely (reported, not bound).
 EXCLUDE_METHODS: set[str] = {
     # In the JSON but not declared in the headers.
+    # Array outputs sharing a count; need hand-written wrappers.
+    "ISteamInventory::GetItemsWithPrices",
+    # Struct array outputs.
+    "ISteamParties::GetAvailableBeaconLocations", "ISteamInventory::GetResultItems", "ISteamRemotePlay::GetInput",
+    # Count precedes the arrays.
+    "ISteamNetworkingSockets::ConfigureConnectionLanes",
     "MatchMakingKeyValuePair_t::Construct", "gameserveritem_t::Construct", "servernetadr_t::Construct",
 }
 # Declared in the JSON but not usable from the public headers (opaque or private).
