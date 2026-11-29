@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Needs no Steamworks SDK: syntax checks and the SDK-discovery tests (fake SDK layouts only).
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+      - run: python -m pip install pytest ruff
+      - run: python -m compileall -q codegen build_support scripts src/steamworks
+      - run: ruff check --select E9,F63,F7,F82 .
+      - run: python -m pytest -q tests/test_sdk_locate.py
+
+  # Builds the real extension. Valve's SDK is never in this repo, so the job downloads the zip from a
+  # location you control. Add repository secrets:
+  #   STEAMWORKS_SDK_URL     direct download URL of steamworks_sdk_165.zip (e.g. private storage)
+  #   STEAMWORKS_SDK_SHA256  its SHA-256 (optional but recommended)
+  # Without the secret (e.g. pull requests from forks) the job is skipped with a notice.
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: windows-x64, os: windows-latest }
+          - { name: windows-x86, os: windows-latest, arch: x86 }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+    env:
+      SDK_URL: ${{ secrets.STEAMWORKS_SDK_URL }}
+      SDK_SHA256: ${{ secrets.STEAMWORKS_SDK_SHA256 }}
+    steps:
+      - name: SDK secret present?
+        shell: bash
+        run: |
+          if [ -z "$SDK_URL" ]; then echo "::notice::STEAMWORKS_SDK_URL is not set; skipping the build."; fi
+      - uses: actions/checkout@v4
+        if: env.SDK_URL != ''
+      - uses: actions/setup-python@v5
+        if: env.SDK_URL != ''
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+          architecture: ${{ matrix.arch || 'x64' }}
+      - name: Download the SDK
+        if: env.SDK_URL != ''
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sdk/steamworks_sdk.zip" "$SDK_URL"
+          if [ -n "$SDK_SHA256" ]; then
+            python -c "import hashlib,sys;h=hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest();sys.exit(0 if h==sys.argv[2].lower() else 'SDK checksum mismatch: '+h)" "$RUNNER_TEMP/sdk/steamworks_sdk.zip" "$SDK_SHA256"
+          fi
+          echo "STEAMWORKS_SDK=$RUNNER_TEMP/sdk/steamworks_sdk.zip" >> "$GITHUB_ENV"
+      - name: Build and install
+        if: env.SDK_URL != ''
+        run: python -m pip install -v ".[test]"
+      - name: Test
+        if: env.SDK_URL != ''
+        run: python -m pytest -q tests
+      # No wheel upload: the build contains Valve's steam_api binary, which must not be redistributed
+      # (artifacts of a public repository are downloadable).
