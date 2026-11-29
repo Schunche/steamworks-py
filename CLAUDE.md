@@ -55,7 +55,7 @@ Never commit SDK files to this repo.
 Module by module, goal is the full API:
 1. Core init + `ISteamUser` (done)
 2. `ISteamUserStats` (done)
-3. Remaining interfaces
+3. Remaining interfaces (ISteamFriends, ISteamUtils, ISteamApps done)
 
 ## Layout
 
