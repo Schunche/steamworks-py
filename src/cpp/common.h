@@ -144,6 +144,8 @@ void swpy_bind_callbacks(nb::module_ &m);
 void swpy_bind_interfaces(nb::module_ &m);
 void swpy_bind_hooks(nb::module_ &m);   // function-pointer hooks, hooks.cpp
 nb::object swpy_convert(int callback_id, const void *data, size_t size);  // callback struct -> Python
+void swpy_bind_matchmaking(nb::module_ &m);  // matchmaking.cpp
+void swpy_clear_matchmaking();
 void swpy_clear_hooks();                // drop all hook handlers (at exit)
 void swpy_drain_posted();               // run Python handlers queued from Steam threads
 void swpy_bind_extras(nb::module_ &m);  // hand-written wrappers, extras.cpp

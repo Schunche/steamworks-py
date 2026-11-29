@@ -73,7 +73,10 @@ nb::object out_struct(T &v) {
 
 }  // namespace
 
+void swpy_post(std::function<void()> fn) { post(std::move(fn)); }
+
 void swpy_clear_hooks() {
+    swpy_clear_matchmaking();
     for (auto &h : g_handler) h = nb::object();
     std::lock_guard<std::mutex> lock(g_mutex);
     g_posted.clear();

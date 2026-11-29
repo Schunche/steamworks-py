@@ -88,6 +88,25 @@ EXCLUDE_CONSTS: set[str] = {
 # Bound by hand in src/cpp/extras.cpp or hooks.cpp. The generator skips these without counting
 # them as unbound; keep this list in sync when adding wrappers.
 HAND_WRITTEN: set[str] = {
+    "ISteamMatchmakingServers::RequestInternetServerList",
+    "ISteamMatchmakingServers::RequestLANServerList",
+    "ISteamMatchmakingServers::RequestFriendsServerList",
+    "ISteamMatchmakingServers::RequestFavoritesServerList",
+    "ISteamMatchmakingServers::RequestHistoryServerList",
+    "ISteamMatchmakingServers::RequestSpectatorServerList",
+    "ISteamMatchmakingServers::ReleaseRequest",
+    "ISteamMatchmakingServers::GetServerDetails",
+    "ISteamMatchmakingServers::CancelQuery",
+    "ISteamMatchmakingServers::RefreshQuery",
+    "ISteamMatchmakingServers::IsRefreshing",
+    "ISteamMatchmakingServers::GetServerCount",
+    "ISteamMatchmakingServers::RefreshServer",
+    "ISteamMatchmakingServers::PingServer",
+    "ISteamMatchmakingServers::PlayerDetails",
+    "ISteamMatchmakingServers::ServerRules",
+    "ISteamMatchmakingServers::ServerFriends",
+    "ISteamMatchmakingServers::CancelServerQuery",
+
     "ISteamNetworkingFakeUDPPort::ReceiveMessages",
     "ISteamInventory::GetResultItemProperty", "ISteamInventory::GetItemDefinitionProperty",
     "ISteamInventory::GetItemDefinitionIDs", "ISteamInventory::GetEligiblePromoItemDefinitionIDs",
@@ -113,4 +132,17 @@ HAND_WRITTEN: set[str] = {
     "ISteamNetworkingUtils::GetRelayNetworkStatus", "ISteamNetworkingSockets::GetAuthenticationStatus",
     "ISteamNetworkingSockets::GetFakeIP",
     "ISteamNetworkingUtils::SetConfigValue", "ISteamNetworkingUtils::GetConfigValue",
+}
+
+# Intentionally not bound, with the reason. The public SDK only forward-declares or omits these types,
+# or the method takes a raw pointer that has no safe Python form.
+UNSUPPORTED: dict[str, str] = {
+    "ISteamNetworkingSockets::ReceivedRelayAuthTicket": "SteamDatagramRelayAuthTicket is not in the public SDK",
+    "ISteamNetworkingSockets::FindRelayAuthTicketForServer": "SteamDatagramRelayAuthTicket is not in the public SDK",
+    "ISteamNetworkingSockets::GetHostedDedicatedServerAddress": "SteamDatagramHostedAddress is not in the public SDK",
+    "ISteamNetworkingSockets::GetGameCoordinatorServerLogin": "SteamDatagramGameCoordinatorServerLogin is not in the public SDK",
+    "ISteamNetworkingSockets::ConnectP2PCustomSignaling": "ISteamNetworkingConnectionSignaling is only forward-declared in the public SDK",
+    "ISteamNetworkingSockets::ReceivedP2PCustomSignal": "ISteamNetworkingSignalingRecvContext is only forward-declared in the public SDK",
+    "ISteamNetworkingUtils::SetGlobalConfigValuePtr": "raw pointer config values have no safe Python form (use the SetGlobalCallback_* methods)",
+    "ISteamInput::SetDualSenseTriggerEffect": "ScePadTriggerEffectParam is a PlayStation SDK type",
 }
