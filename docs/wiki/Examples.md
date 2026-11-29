@@ -1,0 +1,37 @@
+# Examples
+
+Runnable scripts live in [`examples/`](https://github.com/Schunche/steamworks-py/tree/dev/examples). Both use app ID 480 (Spacewar); start Steam and log in first.
+
+## `basic.py`
+
+Initialises Steam, prints persona name, SteamID, friend count, app ID, languages, then requests the user's stats via a call result and prints an achievement state while pumping `SteamAPI_RunCallbacks()`.
+
+```sh
+python examples/basic.py
+```
+
+## `restart_via_steam.py`
+
+Shows `SteamAPI_RestartAppIfNecessary` before init. Delete `steam_appid.txt` to see Steam relaunch the app.
+
+```sh
+python examples/restart_via_steam.py
+```
+
+## Snippets
+
+Read and write a stat (the `type=` selector is explained in [API conventions](API-conventions#merged-overloads-and-the-type-getter)):
+
+```python
+stats = sw.SteamUserStats()
+ok, wins = stats.GetStat("NumWins", type=int)
+stats.SetStat("NumWins", wins + 1)
+stats.StoreStats()
+```
+
+Unlock an achievement:
+
+```python
+stats.SetAchievement("ACH_WIN_ONE_GAME")
+stats.StoreStats()
+```
