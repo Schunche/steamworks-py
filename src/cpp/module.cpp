@@ -59,6 +59,7 @@ void run_callbacks() {
         nb::object obj = convert(msg.m_iCallback, msg.m_pubParam, (size_t)msg.m_cubParam);
         if (!obj.is_none() && g_on_callback.is_valid()) g_on_callback(obj);
     }
+    swpy_drain_posted();  // hooks and matchmaking responses queued while Steam ran
 }
 
 void bind_steamid(nb::module_ &m) {
@@ -187,6 +188,7 @@ NB_MODULE(_steamworks, m) {
     swpy_bind_interfaces(m);
     swpy_bind_extras(m);
     swpy_bind_hooks(m);
+    swpy_bind_matchmaking(m);
     bind_core(m);
     swpy_register_converters(g_converters);
 }

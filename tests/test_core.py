@@ -173,3 +173,15 @@ def test_two_call_and_string_array_wrappers():
         for n in names:
             assert hasattr(cls, n), (cls, n)
     assert "list[str]" in doc(sw.ISteamUGC.SetItemTags) or "Sequence[str]" in doc(sw.ISteamUGC.SetItemTags)
+
+
+def test_matchmaking_shim_surface():
+    for n in ("RequestInternetServerList", "RequestLANServerList", "PingServer", "PlayerDetails", "ServerRules",
+              "ServerFriends", "GetServerDetails", "ReleaseRequest", "CancelServerQuery"):
+        assert hasattr(sw.ISteamMatchmakingServers, n), n
+
+    class Listener(sw.ISteamMatchmakingServerListResponse):
+        pass
+
+    Listener().RefreshComplete(1, 0)  # base class methods are no-ops
+    assert sw.SteamMatchmakingServers() is None
