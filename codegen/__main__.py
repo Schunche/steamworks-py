@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import docs as docs_mod
 from .emit import generate
 from .model import Api
 
@@ -16,7 +17,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(argv)
     api = Api.load(a.json)
-    files, rep = generate(api)
+    docs = docs_mod.load(a.json.parent)  # comments from the same SDK's headers
+    files, rep = generate(api, docs)
+    rep.note("docs", f"{len(docs.methods)} method, {len(docs.classes)} class/struct, {len(docs.enums)} enum docstrings")
     a.out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         path = a.out / name

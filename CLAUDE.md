@@ -52,6 +52,8 @@ Never commit SDK files to this repo.
 - `CSteamID` / `CGameID` are handled by hand.
 - Normal synchronous callbacks and call results; **no asyncio**.
 - Ship generated `.pyi` stubs.
+- Docstrings (methods, interfaces, structs, callbacks, enums, fields) are extracted at build time from the comments in the
+  user's own SDK headers (`codegen/docs.py`) and appear in hovers and the stubs. We never ship Valve's text.
 
 ## Roadmap
 

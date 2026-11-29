@@ -197,3 +197,9 @@ def test_game_server_api():
     assert sw.GSStatsUnloaded_t is not sw.UserStatsUnloaded_t
     assert sw.GSStatsUnloaded_t.k_iCallback == sw.UserStatsUnloaded_t.k_iCallback
     sw.SteamGameServer_RunCallbacks()  # safe before init
+
+
+def test_docstrings_come_from_sdk_headers():
+    assert "Steam" in doc(sw.ISteamUser.BLoggedOn)
+    assert doc(sw.SteamServersConnected_t).strip()
+    assert doc(sw.EResult).strip()
