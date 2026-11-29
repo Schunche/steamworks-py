@@ -7,8 +7,9 @@ Python bindings **generator** for the Steamworks SDK. Status: core + `ISteamUser
 
 ## Branches
 
-`dev` is the integration branch: PRs target `dev`. `master` stays stable and only gets merges from `dev`.
-One branch per task, PR into `dev`, and delete the branch after it merges (enable "Automatically delete head branches" in the repo settings; delete any leftovers).
+`dev` is the working branch: commit and push straight to `dev` (no task branches, no PRs; decided because
+branches can't be deleted from the cloud sessions). `master` stays stable and only gets merges from `dev`
+when Schun asks.
 
 ## Core idea
 
