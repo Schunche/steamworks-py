@@ -21,6 +21,10 @@ Never commit SDK files to this repo.
   builds at install time. Error messages must be very clear (missing SDK path, wrong
   layout, no compiler, etc.). Provide an optional script that installs a C++ compiler
   for users who want it. Goal: as user-friendly as possible.
+- **SDK discovery (decided, no auto-download):** we never download the SDK ourselves (partner login required; Valve's terms).
+  1. `STEAMWORKS_SDK` accepts either the SDK zip directly or an extracted folder.
+  2. If unset, auto-detect `steamworks_sdk_*.zip` files and extracted SDK folders in common locations (project dir, `~/Downloads`); newest SDK version wins.
+  3. If nothing is found, fail with a guided error: the partner download link (https://partner.steamgames.com/downloads/list) and the exact next command to run.
 - **Python:** >= 3.15.
 - **SDK version:** target the latest SDK only.
 - **Platforms:** desktop first: Windows 32/64, Linux 32/64/arm64, macOS. Android later.
@@ -42,8 +46,3 @@ Module by module, goal is the full API:
 1. Core init + `ISteamUser`
 2. `ISteamUserStats`
 3. Remaining interfaces
-
-## Open ideas
-
-- Auto-download the SDK for the user (latest by default, version selectable).
-  Likely blocked: the SDK download requires a Steamworks partner login. Under discussion.
