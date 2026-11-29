@@ -10,11 +10,16 @@ generic rules skipped or got wrong.
 INTERFACES = [
     "ISteamUser",
     "ISteamUserStats",
+    "ISteamFriends",
+    "ISteamUtils",
+    "ISteamApps",
 ]
 
 # Per-method parameter role overrides, keyed "Class::Method" -> {param: role}.
 # Roles:
 #   in_bytes            void*/uint8* + following size param, treated as input bytes
+#   out_array[:expr]    T* + following count param, returned as list trimmed to C++ expr
+#                       (default: the count; `r` is the call's return value)
 #   out_bytes           void*/uint8* + following capacity param, returned as bytes
 #   out_bytes_ret_len   like out_bytes, but the method's return value is the length written
 #   out_string          char* + following capacity param, returned as str
@@ -23,6 +28,9 @@ INTERFACES = [
 OVERRIDES: dict[str, dict[str, str]] = {
     # Not const in the header, but it is an input buffer.
     "ISteamUser::RequestEncryptedAppTicket": {"pDataToInclude": "in_bytes"},
+    "ISteamUserStats::GetGlobalStatHistory": {"pData": "out_array:r"},
+    "ISteamUserStats::GetDownloadedLeaderboardEntry": {"pDetails": "out_array:pLeaderboardEntry.m_cDetails"},
+    "ISteamApps::GetInstalledDepots": {"pvecDepots": "out_array:r"},
     "ISteamUser::InitiateGameConnection_DEPRECATED": {"pAuthBlob": "out_bytes_ret_len"},
 }
 
