@@ -8,6 +8,8 @@ generic rules skipped or got wrong.
 # Interfaces whose methods (and accessors, e.g. SteamUser()) get bound.
 # Roadmap: 1. ISteamUser  2. ISteamUserStats  3. everything else.
 INTERFACES = [
+    "ISteamGameServer",
+    "ISteamGameServerStats",
     "ISteamNetworkingFakeUDPPort",
     "ISteamUser",
     "ISteamFriends",

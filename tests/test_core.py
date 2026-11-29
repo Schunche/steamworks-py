@@ -185,3 +185,15 @@ def test_matchmaking_shim_surface():
 
     Listener().RefreshComplete(1, 0)  # base class methods are no-ops
     assert sw.SteamMatchmakingServers() is None
+
+
+def test_game_server_api():
+    for n in ("SteamGameServer_InitEx", "SteamGameServer_Shutdown", "SteamGameServer_RunCallbacks",
+              "SteamGameServer_BSecure", "SteamGameServer_GetSteamID"):
+        assert hasattr(sw, n), n
+    assert sw.SteamGameServer() is None and sw.SteamGameServerStats() is None
+    assert hasattr(sw.ISteamGameServer, "LogOnAnonymous") and hasattr(sw.ISteamGameServerStats, "RequestUserStats")
+    # ids shared between the user and game server domains stay distinct classes
+    assert sw.GSStatsUnloaded_t is not sw.UserStatsUnloaded_t
+    assert sw.GSStatsUnloaded_t.k_iCallback == sw.UserStatsUnloaded_t.k_iCallback
+    sw.SteamGameServer_RunCallbacks()  # safe before init

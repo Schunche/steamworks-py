@@ -19,12 +19,12 @@ from typing import Any
 
 from . import _steamworks
 
-_callbacks: dict[int, list["CCallback"]] = {}
+_callbacks: dict[type, list["CCallback"]] = {}
 _call_results: dict[int, "CCallResult"] = {}
 
 
 def _on_callback(param: Any) -> None:
-    for cb in list(_callbacks.get(type(param).k_iCallback, ())):
+    for cb in list(_callbacks.get(type(param), ())):
         if cb._func is not None:
             cb._func(param)
 
@@ -59,18 +59,18 @@ class CCallback:
 
     def Register(self, func: Callable[[Any], None]) -> None:
         self._func = func
-        lst = _callbacks.setdefault(self.callback_type.k_iCallback, [])
+        lst = _callbacks.setdefault(self.callback_type, [])
         if self not in lst:
             lst.append(self)
 
     def Unregister(self) -> None:
-        lst = _callbacks.get(self.callback_type.k_iCallback, [])
+        lst = _callbacks.get(self.callback_type, [])
         if self in lst:
             lst.remove(self)
         self._func = None
 
     def IsRegistered(self) -> bool:
-        return self in _callbacks.get(self.callback_type.k_iCallback, [])
+        return self in _callbacks.get(self.callback_type, [])
 
     def __repr__(self) -> str:
         return f"CCallback({self.callback_type.__name__}, registered={self.IsRegistered()})"

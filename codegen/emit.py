@@ -592,19 +592,20 @@ def generate(api: Api) -> tuple[dict[str, str], Report]:
             rep.skip("callbacks", name, "excluded in config")
             continue
         cid = s["callback_id"]
-        if cid in seen_ids:
-            rep.skip("callbacks", name, f"callback id {cid} already used by {seen_ids[cid]}")
-            continue
-        seen_ids[cid] = name
+        gs_domain = cid in seen_ids  # same id reused by the game server domain
+        if gs_domain:
+            rep.note("callbacks", f"{name} shares id {cid} with {seen_ids[cid]}: registered for the game server pipe")
+        else:
+            seen_ids[cid] = name
         cls, conv = emit_callback(api, s, rep)
         classes.append(cls)
         convs.append(conv)
-        reg.append(f"    r[{cid}] = swpy::Converter{{&conv_{name}, sizeof({name})}};")
+        reg.append(f"    {'gs' if gs_domain else 'r'}[{cid}] = swpy::Converter{{&conv_{name}, sizeof({name})}};")
         rep.ok("callbacks")
     files["gen_callbacks.cpp"] = "\n".join(
         [HEADER] + convs +
         ["void swpy_bind_callbacks(nb::module_ &m) {"] + classes + ["}\n",
-         "void swpy_register_converters(swpy::ConverterMap &r) {"] + reg + ["}\n"])
+         "void swpy_register_converters(swpy::ConverterMap &r, swpy::ConverterMap &gs) {"] + reg + ["}\n"])
 
     # ---- interfaces
     out = [HEADER, "void swpy_bind_interfaces(nb::module_ &m) {"]
