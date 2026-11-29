@@ -39,6 +39,15 @@ If something is missing, the build stops with a message that says what is wrong 
 - **Incomplete SDK folder**: lists the missing files; re-download the SDK.
 - **No C++ compiler found**: tells you what to install for your OS.
 
+## Installing a compiler for you
+
+If you have no compiler, `scripts/install_compiler.py` installs one (Visual Studio Build Tools via winget on Windows, Xcode command line tools on macOS, `g++` through your package manager on Linux). It prints every command and asks before running it:
+
+```sh
+python scripts/install_compiler.py            # asks first
+python scripts/install_compiler.py --dry-run  # only show what it would run
+```
+
 An optional helper script that installs a compiler for you is **planned**.
 
 ## Verify

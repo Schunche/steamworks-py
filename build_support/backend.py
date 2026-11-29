@@ -23,7 +23,7 @@ import sdk_locate  # noqa: E402
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 COMPILER_SCRIPT_URL = (
-    "https://raw.githubusercontent.com/Schunche/steamworks-py/master/scripts/install_compiler.py"
+    "https://raw.githubusercontent.com/Schunche/steamworks-py/dev/scripts/install_compiler.py"
 )
 
 # sdist hooks need neither SDK nor compiler.
