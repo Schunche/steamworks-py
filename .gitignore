@@ -26,3 +26,7 @@ steam_appid.txt
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local secrets
+.NOTE
+.env

@@ -381,7 +381,7 @@ _FLOATISH = ("float", "double")
 def _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, rep, section, key):
     """Two overloads that differ only in an output type (e.g. GetStat int32/float).
 
-    Re-merged into one method taking `type=int` (or `type=float`) as a trailing argument.
+    Re-merged into one method taking `type=int` (or `float`, or a ctypes type) as a trailing argument.
     """
     d1, (p1, a1, b1, o1), merged = first[(pyname, sig)]
     if merged is not None or p1 != params or a1 != args:
@@ -404,9 +404,10 @@ def _merge_overloads(first, pyname, sig, self_type, params, args, body, out_t, r
         return "\n                ".join(lines)
 
     merged_def = (f'        .def("{pyname}", []({params}, nb::handle type) -> nb::object {{\n'
-                  f'            if (type.is((PyObject *)&PyFloat_Type)) {{\n                {wrap(pair[flt_o])}\n'
-                  f'            }}\n            if (!type.is((PyObject *)&PyLong_Type))\n'
-                  f'                throw nb::type_error("{pyname}: type must be int or float");\n'
+                  f'            int kind = swpy::type_kind(type);\n'
+                  f'            if (kind == 1) {{\n                {wrap(pair[flt_o])}\n'
+                  f'            }}\n            if (kind != 0)\n'
+                  f'                throw nb::type_error("{pyname}: type must be int, float or a ctypes number type");\n'
                   f'            {{\n                {wrap(pair[int_o])}\n            }}\n'
                   f'        }}{a1}, nb::arg("type") = nb::borrow((PyObject *)&PyLong_Type))')
     first[(pyname, sig)] = (merged_def, (p1, a1, b1, o1), d1)
