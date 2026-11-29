@@ -49,7 +49,10 @@ def cpp_value_type(api: Api, name: str) -> str:
     return name
 
 
-_COUNT_NAME_RE = re.compile(r"(Max|Count)|^cub[A-Z]")
+_COUNT_NAME_RE2 = re.compile(r"(Count|Length|Num[A-Z]|Quantity)|^c[A-Z]|^n[A-Z]|^un[A-Z]")
+_STRUCT_CNT_RE = re.compile(r"(Count|Length|Num[A-Z]|Quantity|Max|^nOptions$|^nLanes$)")
+_COUNT_NAME_RE = re.compile(r"(Max|Sz$|Size$)|^cub[A-Z]")
+_AMBIG_CNT_RE = re.compile(r"(Num[A-Z]|Count|Length|Quantity|Max|Sz$|Size$)")
 _WRITTEN_RE = re.compile(r"^(pcb|pcub|pun)|written", re.IGNORECASE)
 
 
@@ -75,6 +78,7 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
     n = len(params)
     types = [TypeInfo.parse(p["paramtype"]) for p in params]
     names = [p["paramname"] for p in params]
+    fixed_cap: dict[int, str] = {}
     hidden: dict[int, str] = {}  # param index -> C++ expression passed for it
     role: dict[int, str] = {}
 
@@ -99,6 +103,12 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 raise Unsupported(f"{name}: out_bytes needs a following capacity param")
             role[i] = r or "out_bytes"
             role[nxt] = f"cap:{i}"
+        elif "out_array_count" in p and not t.const and t.ptr == 1 and r is None:
+            cnt = p["out_array_count"]
+            if cnt in names or api.value_kind(t.base) is None:
+                raise Unsupported(f"{name}: in/out array size '{cnt}'; needs a hand-written wrapper")
+            role[i] = f"out_array:r"
+            fixed_cap[i] = cnt
         elif (r or "").startswith("out_array") or (
                 r is None and "array_count" not in p and nxt is not None and is_int_val(nxt)
                 and not t.const and t.ptr == 1 and not t.ref
@@ -152,7 +162,7 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 b.outs.append(f"OUTBUF:{name}:{cap}")
             continue
         if r and r.startswith("out_array"):
-            cap = names[i + 1]
+            cap = fixed_cap.get(i) or names[i + 1]
             expr = r.split(":", 1)[1] if ":" in r else f"(long long){cap}"
             b.pre.append(f"std::vector<{t.base}> arr_{name}((size_t)std::max<long long>((long long){cap}, 0));")
             b.call.append(f"arr_{name}.data()")
@@ -180,21 +190,27 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
             # out-buffer may not be emitted yet if written comes first; handled at finish
             continue
 
-        # array input: const T* + array_count
-        if "array_count" in p and t.ptr == 1:
+        # array input: T* + array_count, or `const T *` followed by a count-like integer param
+        implicit_cnt = (t.const and t.ptr == 1 and not t.ref and i + 1 < n and is_int_val(i + 1)
+                        and api.value_kind(t.base) in ("arith", "enum", "steamid")
+                        and t.base not in ("char", "void") and _COUNT_NAME_RE2.search(names[i + 1]))
+        if t.ptr == 1 and not t.ref and ("array_count" in p or implicit_cnt or r == "in_array"):
             kind = api.value_kind(t.base)
-            cnt = p["array_count"]
+            cnt = p.get("array_count") or (names[i + 1] if i + 1 < n else "")
             if kind is None or cnt not in names:
                 raise Unsupported(f"{name}: array of {t.base}")
             j = names.index(cnt)
+            if j < i:
+                raise Unsupported(f"{name}: count param precedes the array")
             b.decls.append(f"std::vector<{t.base}> {name}")
             b.args.append(f'nb::arg("{name}")')
             b.call.append(f"({'const ' if t.const else ''}{t.base} *){name}.data()")
             b.pysig.append(f"list[{t.base}]")
-            # mark the count param as hidden (emitted when reached)
+            if j in hidden:  # several arrays share one count: lengths must agree
+                other = hidden[j].split(")", 1)[1].rsplit(".size()", 1)[0]
+                b.pre.append(f'if ({name}.size() != {other}.size()) '
+                             f'throw nb::value_error("{name} and {other} must have the same length");')
             hidden[j] = f"({types[j].base}){name}.size()"
-            if j < i:
-                raise Unsupported(f"{name}: count param precedes the array")
             continue
 
         if t.base == "char" and t.const and t.ptr == 1 and not t.ref:
@@ -207,6 +223,14 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
         kind = api.value_kind(t.base)
         if kind is None:
             raise Unsupported(f"{name}: type '{p['paramtype']}'")
+        if t.base == "char" and t.ptr == 1 and not t.const:
+            raise Unsupported(f"{name}: char buffer without a capacity argument; needs a hand-written wrapper")
+        if kind == "struct" and t.ptr == 1:
+            if t.base == "SteamParamStringArray_t":
+                raise Unsupported(f"{name}: string-array struct needs a hand-written wrapper")
+            for j in (i - 1, i + 1):
+                if 0 <= j < n and is_int_val(j) and _STRUCT_CNT_RE.search(names[j]):
+                    raise Unsupported(f"{name}: array of {t.base} (count '{names[j]}'); needs a hand-written wrapper")
 
         if t.ptr == 0 and not t.ref:
             b.decls.append(f"{t.base} {name}")
@@ -223,6 +247,10 @@ def bind_params(api: Api, key: str, params: list[dict]) -> Bound:
                 b.args.append(f'nb::arg("{name}").none()')
                 b.call.append(name)
             b.pysig.append(t.base)
+        elif not t.const and t.ptr == 1 and r is None and any(
+                0 <= j < n and is_int_val(j) and _AMBIG_CNT_RE.search(names[j]) for j in (i + 1,)):
+            raise Unsupported(f"{name}: pointer next to a count param; input or output array? "
+                              f"set an override (in_array / out_array) in config.OVERRIDES")
         elif not t.const and (t.ref or t.ptr == 1) and (r in (None, "out")):
             b.pre.append(f"{t.base} {name}{{}};")
             b.call.append(name if t.ref else f"&{name}")
@@ -562,8 +590,12 @@ def generate(api: Api) -> tuple[dict[str, str], Report]:
         out.extend(meth)
         out[-1] += ";"
         for acc in itf.get("accessors", []):
-            out.append(f'    m.def("{acc["name"]}", []() -> {iname} * {{ return {acc["name"]}(); }}, '
-                       f'nb::rv_policy::reference, "Returns the {iname} interface, or None before init.");')
+            names_ = [acc["name"]]
+            if acc["name"].endswith("_SteamAPI"):  # C++ users call SteamNetworkingSockets(); keep both
+                names_.append(acc["name"][: -len("_SteamAPI")])
+            for an in names_:
+                out.append(f'    m.def("{an}", []() -> {iname} * {{ return {acc["name"]}(); }}, '
+                           f'nb::rv_policy::reference, "Returns the {iname} interface, or None before init.");')
         rep.ok("interfaces")
     out.append("}\n")
     files["gen_interfaces.cpp"] = "\n".join(out)
