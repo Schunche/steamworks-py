@@ -24,6 +24,7 @@ _ENUM = re.compile(r"^\s*enum\s+(?:class\s+)?(\w+)\s*(?::\s*[\w\s]+)?\{?\s*$")
 _VIRTUAL = re.compile(r"^\s*virtual\s+[^()]*?\b(\w+)\s*\(")
 _ENUM_VALUE = re.compile(r"^\s*(\w+)\s*(?:=\s*[^,/]+?)?\s*,?\s*(?://+\s*(.*))?$")
 _FIELD = re.compile(r"^\s*(?:const\s+)?[\w:<>]+[\s\*&]+(\w+)\s*(?:\[[^\]]*\])?\s*(?:=[^;]*)?;\s*(?://+\s*(.*))?$")
+_DEFINITION = re.compile(r"\b(?:struct|class)\s+(?:S_API\s+|STEAMNETWORKINGSOCKETS_INTERFACE\s+)?(\w+)\s*(?:final\s*)?(?::[^;{]*)?\{")
 _TRAIL = re.compile(r"//+\s?(.*)$")
 
 
@@ -34,6 +35,7 @@ class Docs:
     enums: dict[str, str] = field(default_factory=dict)
     enum_values: dict[str, str] = field(default_factory=dict)   # "EResult::k_EResultOK"
     fields: dict[str, str] = field(default_factory=dict)        # "SteamServersConnected_t::m_x"
+    defined: set[str] = field(default_factory=set)              # structs/classes with a full definition
 
     def method(self, owner: str, name: str) -> str:
         return self.methods.get(f"{owner}::{name}", "")
@@ -175,6 +177,10 @@ def load(sdk_public_steam: Path) -> Docs:
     docs = Docs()
     for h in sorted(Path(sdk_public_steam).glob("*.h")):
         parse_header(h, docs)
+        try:
+            docs.defined.update(_DEFINITION.findall(h.read_text(encoding="utf-8", errors="replace")))
+        except OSError:
+            pass
     return docs
 
 
