@@ -51,3 +51,7 @@ python examples/game_server.py
 ```
 
 Starts an anonymous game server with `SteamGameServer_InitEx` and waits until it is logged on.
+
+## `pygame_game/`
+
+A small pygame-ce game (click the target) with Steam init, a per-frame `SteamAPI_RunCallbacks()`, an achievement unlock, and a PyInstaller spec. See [Shipping your game](Shipping-your-game).

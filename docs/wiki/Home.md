@@ -18,6 +18,7 @@ print(sw.SteamUser().GetSteamID())
 - [API conventions](API-conventions)
 - [Examples](Examples)
 - [Troubleshooting](Troubleshooting)
+- [Shipping your game](Shipping-your-game)
 - [FAQ](FAQ)
 
 ## What is implemented
