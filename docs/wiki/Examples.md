@@ -55,3 +55,7 @@ Starts an anonymous game server with `SteamGameServer_InitEx` and waits until it
 ## `pygame_game/`
 
 A small pygame-ce game (click the target) with Steam init, a per-frame `SteamAPI_RunCallbacks()`, an achievement unlock, and a PyInstaller spec. See [Shipping your game](Shipping-your-game).
+
+## `pong_multiplayer/`
+
+Two-player Pong over Steam: a lobby (create, find, or join from an invite) plus `ISteamNetworkingMessages` for the game, with a host-authoritative ball. Needs two Steam accounts. See [Multiplayer](Multiplayer).
