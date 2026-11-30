@@ -32,3 +32,12 @@ The `.pyi` stubs are generated at build time and installed next to the module. M
 ## Build problems
 
 See [Installation](Installation#guided-errors): the installer prints what is missing (SDK, compiler) and the next command to run. If you downloaded a new SDK, delete the old zip or set `STEAMWORKS_SDK` explicitly.
+
+## Windows: build fails with `exit code 9009` / `is not recognized as an internal or external command`
+
+Seen when your user name or project path contains non-ASCII characters (e.g. `C:\Users\Ádám\...`): MSBuild/cmd mangles them to `?`. The build no longer uses the step that triggered this, but other tools can still choke on such paths. Workaround: use an ASCII-only project path and cache, e.g.
+
+```powershell
+mkdir C:\work; cd C:\work   # clone/extract the project here
+$env:UV_CACHE_DIR = "C:\uvcache"   # uv's build env otherwise lives under your profile
+```
