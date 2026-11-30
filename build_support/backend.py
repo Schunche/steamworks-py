@@ -66,7 +66,9 @@ def _check_compiler() -> None:
         ok = _have_msvc() or shutil.which("clang-cl") or shutil.which("g++")
         manual = (
             'winget install Microsoft.VisualStudio.2022.BuildTools --override '
-            '"--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --passive"'
+            '"--add Microsoft.VisualStudio.Workload.VCTools '
+            '--add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 '
+            '--add Microsoft.VisualStudio.Component.Windows11SDK.26100 --passive --norestart"'
         )
     else:
         ok = any(shutil.which(c) for c in ("c++", "g++", "clang++"))

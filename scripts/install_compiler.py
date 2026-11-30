@@ -64,7 +64,12 @@ def commands() -> list[list[str]] | None:
             "winget", "install", "--id", "Microsoft.VisualStudio.2022.BuildTools", "-e",
             "--accept-package-agreements", "--accept-source-agreements",
             "--override",
-            "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --passive --norestart",
+            # Only the workload's required parts (MSBuild etc.), the compiler and one Windows
+            # SDK. --includeRecommended would add much more that the build does not use.
+            "--add Microsoft.VisualStudio.Workload.VCTools "
+            "--add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 "
+            "--add Microsoft.VisualStudio.Component.Windows11SDK.26100 "
+            "--passive --norestart",
         ]]
     if sys.platform == "darwin":
         return [["xcode-select", "--install"]]
