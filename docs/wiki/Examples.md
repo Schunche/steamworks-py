@@ -35,3 +35,19 @@ Unlock an achievement:
 stats.SetAchievement("ACH_WIN_ONE_GAME")
 stats.StoreStats()
 ```
+
+## Callbacks
+
+```
+python examples/callbacks.py
+```
+
+Registers a `CCallback` for the overlay and pumps `SteamAPI_RunCallbacks()`.
+
+## Game server
+
+```
+python examples/game_server.py
+```
+
+Starts an anonymous game server with `SteamGameServer_InitEx` and waits until it is logged on.
