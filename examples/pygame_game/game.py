@@ -5,6 +5,7 @@ ACH_WIN_ONE_GAME when you win, and shuts Steam down cleanly. Without Steam it
 still runs (offline mode).
 
 Run:  python game.py        (Steam running and logged in, app ID 480)
+Test: python game.py --frames 300   (plays itself by clicking the target, then quits)
 """
 
 import random
@@ -52,6 +53,7 @@ def unlock_achievement() -> str:
 
 
 def main() -> int:
+    max_frames = int(sys.argv[sys.argv.index("--frames") + 1]) if "--frames" in sys.argv else 0
     persona = init_steam()
     pygame.init()
     screen = pygame.display.set_mode(SIZE)
@@ -63,9 +65,15 @@ def main() -> int:
     pos = (SIZE[0] // 2, SIZE[1] // 2)
     message = ""
     won = False
+    frame = 0
     try:
         running = True
         while running:
+            if max_frames:  # test mode: click the target every frame, quit after max_frames
+                pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+                frame += 1
+                if frame > max_frames:
+                    running = False
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
