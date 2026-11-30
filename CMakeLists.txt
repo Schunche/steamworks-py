@@ -74,7 +74,9 @@ set(GEN_SOURCES
   "${GEN_DIR}/gen_structs.cpp"
   "${GEN_DIR}/gen_callbacks.cpp"
   "${GEN_DIR}/gen_interfaces.cpp")
-file(GLOB CODEGEN_PY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/codegen/*.py")
+# No CONFIGURE_DEPENDS: it makes the VS generator run a VerifyGlobs cmd step that
+# breaks when the project path has non-ASCII characters.
+file(GLOB CODEGEN_PY "${CMAKE_CURRENT_SOURCE_DIR}/codegen/*.py")
 add_custom_command(
   OUTPUT ${GEN_SOURCES}
   COMMAND "${Python_EXECUTABLE}" -m codegen --json "${STEAM_JSON}" --out "${GEN_DIR}"
