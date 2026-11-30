@@ -7,7 +7,7 @@ generated from your own copy of the SDK.
 
 ## What it is
 
-`steamworks-py` turns the official Steamworks SDK into a compiled Python module.
+`steamworks-py` (PyPI: `steamworks-bindings`) turns the official Steamworks SDK into a compiled Python module.
 The API mirrors the C++ API 1:1, so the Steamworks docs apply directly:
 
 ```python
@@ -25,7 +25,7 @@ Requirements: Python 3.15+, a C++ compiler, and the latest Steamworks SDK
 (download it from https://partner.steamgames.com/downloads/list; a free Steamworks account is required).
 
 ```sh
-pip install steamworks-py
+pip install steamworks-bindings
 ```
 
 The installer looks for the SDK zip (or an extracted SDK folder) in the current directory
@@ -33,7 +33,7 @@ and `~/Downloads`, and uses the newest version it finds. To point it somewhere e
 set `STEAMWORKS_SDK` to the zip or folder:
 
 ```sh
-STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-py
+STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-bindings
 ```
 
 The module is built at install time against your SDK headers. If no SDK is found,

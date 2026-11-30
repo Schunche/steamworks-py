@@ -15,7 +15,7 @@ steamworks-py does **not** ship the SDK. `pip install` compiles the extension on
 Put the SDK zip in your current directory or `~/Downloads` and run:
 
 ```sh
-pip install steamworks-py
+pip install steamworks-bindings
 ```
 
 The installer auto-detects `steamworks_sdk_*.zip` files and extracted SDK folders in common places (project directory, `~/Downloads`) and uses the **newest version** it finds.
@@ -24,10 +24,10 @@ To point it somewhere else, set `STEAMWORKS_SDK` to either the **zip** or the **
 
 ```sh
 # Linux / macOS
-STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-py
+STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-bindings
 
 # Windows (PowerShell)
-$env:STEAMWORKS_SDK = "C:\path\to\steamworks_sdk_165.zip"; pip install steamworks-py
+$env:STEAMWORKS_SDK = "C:\path\to\steamworks_sdk_165.zip"; pip install steamworks-bindings
 ```
 
 ## Guided errors

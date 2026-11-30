@@ -58,8 +58,8 @@ def _banner(title: str, body: str) -> str:
 
 def _install_cmd(sdk_hint: str) -> str:
     if os.name == "nt":
-        return f'set {ENV_VAR}={sdk_hint}\n    pip install steamworks-py'
-    return f"{ENV_VAR}={sdk_hint} pip install steamworks-py"
+        return f'set {ENV_VAR}={sdk_hint}\n    pip install steamworks-bindings'
+    return f"{ENV_VAR}={sdk_hint} pip install steamworks-bindings"
 
 
 def _version_from_readme(data: bytes) -> tuple[int, int] | None:
@@ -266,7 +266,7 @@ steamworks-py builds against your own copy of the Steamworks SDK
 1. Download the latest SDK zip (e.g. steamworks_sdk_165.zip) from:
        {DOWNLOAD_URL}
 2. Either save it to your Downloads folder and run:
-       pip install steamworks-py
+       pip install steamworks-bindings
    or point to it explicitly:
        {_install_cmd('/path/to/steamworks_sdk_165.zip')}
 
