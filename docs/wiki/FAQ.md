@@ -32,3 +32,9 @@ The overlay only appears when Steam launches the game (on Linux, also only with 
 
 **Can I write a game server with it?**
 `ISteamGameServer*` is bound.
+
+**I installed a new SDK; how do I rebuild?**
+Re-running `pip install` does not rebuild. Use `pip install --force-reinstall --no-cache-dir steamworks-bindings` (or `uv pip install --reinstall --no-cache steamworks-bindings`). See [Installation](Installation#rebuilding-against-a-new-sdk).
+
+**Which SDK is used when I have several?**
+The newest one found; the build prints a note listing the others. Set `STEAMWORKS_SDK` to choose a specific one.
