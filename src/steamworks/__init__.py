@@ -24,4 +24,4 @@ from ._matchmaking import (  # noqa: E402
 )
 from ._callbacks import CCallback as CCallback, CCallResult as CCallResult  # noqa: E402
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
