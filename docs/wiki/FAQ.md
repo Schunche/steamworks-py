@@ -25,7 +25,10 @@ They aren't, except where the flat API split an overload (merged back, e.g. `Get
 Yes: use app ID 480 (Spacewar).
 
 **Is it on PyPI?**
-Not yet; the PyPI name is `steamworks-bindings`, the import name is `steamworks`.
+Yes, as `steamworks-bindings`; the import name is `steamworks`.
+
+**Why does Shift+Tab not open the Steam overlay?**
+The overlay only appears when Steam launches the game (on Linux, also only with OpenGL or Vulkan rendering). See [Troubleshooting](Troubleshooting#shifttab-does-not-open-the-steam-overlay).
 
 **Can I write a game server with it?**
 `ISteamGameServer*` is bound.

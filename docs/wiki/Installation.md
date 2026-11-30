@@ -2,8 +2,6 @@
 
 steamworks-py does **not** ship the SDK. `pip install` compiles the extension on your machine against the SDK you downloaded, so struct layouts match your platform.
 
-> Not published to PyPI yet. Until it is, install from a clone of the repository (`pip install .`), the commands below otherwise stay the same.
-
 ## Requirements
 
 1. **Python 3.15 or newer.**

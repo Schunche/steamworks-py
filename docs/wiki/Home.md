@@ -9,7 +9,7 @@ sw.SteamAPI_Init()
 print(sw.SteamUser().GetSteamID())
 ```
 
-> **Status: pre-alpha.** Not on PyPI yet; the API may still change.
+> **Status: pre-alpha.** The API may still change.
 
 ## Pages
 
