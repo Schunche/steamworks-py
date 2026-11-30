@@ -29,6 +29,21 @@ You must call `SteamAPI_RunCallbacks()` regularly, and keep a reference to your 
 
 The `.pyi` stubs are generated at build time and installed next to the module. Make sure your editor is using the **same interpreter** you installed steamworks-py into (VS Code: *Python: Select Interpreter*). If it still lags, restart the language server. Don't run from a source checkout's `src/`: it has no generated stubs.
 
+## Shift+Tab does not open the Steam overlay
+
+The overlay is not part of steamworks-py: the Steam client injects it into games **it launches**. A script run from a terminal or IDE has no overlay, although init, callbacks and achievements work. On Linux it also draws only into **OpenGL or Vulkan** rendering, so the [pygame example](https://github.com/Schunche/steamworks-py/tree/dev/examples/pygame_game), which draws with plain software surfaces, is not expected to show it.
+
+To try it (untested with this project):
+
+- In Steam, use **Games → Add a Non-Steam Game to My Library**, point it at your Python executable, put the full path of your script in the launch options, set the start folder to the one holding `steam_appid.txt`, and start it from Steam.
+- Or, on Linux, preload the overlay library from your Steam folder (the path depends on how Steam is installed):
+
+  ```sh
+  SteamAppId=480 SteamGameId=480 LD_PRELOAD="$HOME/.steam/steam/ubuntu12_64/gameoverlayrenderer.so" python game.py
+  ```
+
+Either way the window must render through OpenGL or Vulkan. For pygame, setting `SDL_FRAMEBUFFER_ACCELERATION=opengl` or creating an `OPENGL` display may be enough.
+
 ## Build problems
 
 See [Installation](Installation#guided-errors): the installer prints what is missing (SDK, compiler) and the next command to run. If you downloaded a new SDK, delete the old zip or set `STEAMWORKS_SDK` explicitly.

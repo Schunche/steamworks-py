@@ -11,6 +11,13 @@ python game.py               # Steam running and logged in
 
 In development it writes `steam_appid.txt` (480) next to where you run it.
 
+## Steam overlay (Shift+Tab)
+
+Not expected to work here: Steam only injects the overlay into games it launches, and on Linux
+only into OpenGL or Vulkan rendering, while this example draws with software surfaces. See
+[Troubleshooting](https://github.com/Schunche/steamworks-py/wiki/Troubleshooting#shifttab-does-not-open-the-steam-overlay)
+for ways to try it.
+
 ## Packaging
 
 ```sh
@@ -27,4 +34,5 @@ Frozen builds do **not** use `steam_appid.txt`; they call
 **Tested (Linux x64, Python 3.15, headless with `SDL_VIDEODRIVER=dummy`):** the game runs offline,
 reaches 10 hits and quits with `python game.py --frames 60` (the flag makes it click the target
 by itself), and `pyinstaller game.spec` builds a working `ClickTheTarget` that bundles
-`libsteam_api.so`. Not tested: Windows/macOS, or with a live Steam client.
+`libsteam_api.so`. With a live Steam client (Linux x64), `--frames 300` unlocks the achievement.
+Not tested: Windows/macOS.
