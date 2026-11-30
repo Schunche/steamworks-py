@@ -56,3 +56,13 @@ Seen when your user name or project path contains non-ASCII characters (e.g. `C:
 mkdir C:\work; cd C:\work   # clone/extract the project here
 $env:UV_CACHE_DIR = "C:\uvcache"   # uv's build env otherwise lives under your profile
 ```
+
+## Silencing output
+
+The wrapper prints nothing at runtime. Lines such as breakpad/minidump messages come from Valve's `libsteam_api` and cannot be turned off by the wrapper.
+
+At build time, set `STEAMWORKS_QUIET=1` to hide the `steamworks-py:` progress messages and the codegen summary (errors are always shown):
+
+```
+STEAMWORKS_QUIET=1 pip install steamworks-bindings
+```

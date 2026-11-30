@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
         if not path.exists() or path.read_text(encoding="utf-8") != text:
             path.write_text(text, encoding="utf-8")
     (a.out / "codegen_report.txt").write_text(rep.render(), encoding="utf-8")
+    if os.environ.get("STEAMWORKS_QUIET", "").lower() not in ("", "0", "false", "no"):
+        return 0
     print(rep.render().split("\n\n")[0], file=sys.stderr)
     return 0
 

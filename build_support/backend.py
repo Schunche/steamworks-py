@@ -31,6 +31,10 @@ get_requires_for_build_sdist = _skb.get_requires_for_build_sdist
 build_sdist = _skb.build_sdist
 
 
+def _quiet() -> bool:
+    return os.environ.get("STEAMWORKS_QUIET", "").lower() not in ("", "0", "false", "no")
+
+
 def _fail(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
     raise SystemExit(1)
@@ -92,7 +96,7 @@ Then run pip install again.
 
 def _prepare(config_settings: dict | None) -> dict:
     try:
-        root, version = sdk_locate.resolve(PROJECT_DIR, log=lambda m: print(m, file=sys.stderr))
+        root, version = sdk_locate.resolve(PROJECT_DIR, log=lambda m: None if _quiet() else print(m, file=sys.stderr))
     except sdk_locate.SdkError as e:
         _fail(str(e))
     _check_compiler()
