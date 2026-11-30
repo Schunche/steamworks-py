@@ -11,7 +11,7 @@ python pong.py --practice    # vs a bot, no Steam needed
 ```
 
 Player A presses **H** (host). Player B presses **J** (find lobbies) and picks the host with a number
-key, or accepts a Steam friend invite (host presses **I**; needs the overlay, which often isn't
+key, or joins from the Steam friends list ("Join Game" on the host, which also works from an invite via **I**; the overlay part often isn't
 available, see the [pygame_game](../pygame_game/README.md) note). W/S or Up/Down move your paddle.
 
 The host runs the game and sends the state every frame; the guest sends its key presses.

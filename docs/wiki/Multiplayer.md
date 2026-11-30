@@ -21,8 +21,18 @@ done.Set(call, lambda result, io_failure: print("lobby", result.m_ulSteamIDLobby
   `GetLobbyByIndex` in the `LobbyMatchList_t` result. Always filter on your own tag: app 480 is
   shared with everyone testing.
 * **Join:** `JoinLobby(CSteamID(id))`; the answer is a `LobbyEnter_t` call result.
-* **Friends:** `ActivateGameOverlayInviteDialog(lobby)` sends an invite; the friend's click arrives as
-  the `GameLobbyJoinRequested_t` callback (needs the Steam overlay).
+* **Friends list:** yes, a friend can join you from Steam's friends list. Three pieces:
+  1. The host calls `SteamFriends().SetRichPresence("connect", f"+connect_lobby {lobby_id}")`. Steam
+     then shows **Join Game** on the host's friends-list entry (right-click > Join Game). Call
+     `ClearRichPresence()` when leaving.
+  2. If the friend's game is **already running**, Steam sends the `GameLobbyJoinRequested_t`
+     callback; call `JoinLobby(p.m_steamIDLobby)` in it.
+  3. If the game is **not running**, Steam launches it with `+connect_lobby <id>` on the command
+     line; read it from `sys.argv` after init and join that lobby (the example does).
+  Invites from the overlay (`ActivateGameOverlayInviteDialog(lobby)`) end up in the same two
+  places. Both players must be Steam friends for friends-list joining on a public lobby to be
+  offered. Launching with a command line works for your own app ID; with 480 the launch arguments
+  may not reach a Python script, so test the "already running" path first.
 * **Who is in:** `GetNumLobbyMembers` / `GetLobbyMemberByIndex`; the `LobbyChatUpdate_t` callback
   says when someone joins or leaves.
 
