@@ -69,17 +69,26 @@ endif()
 
 # ---------------------------------------------------------------- codegen
 set(GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+# The big generated files are split into shards so they compile in parallel
+# (one huge file is a single-core job, which is very slow with MSVC).
+set(STEAMWORKS_GEN_SHARDS 8 CACHE STRING "Number of .cpp files each large generated file is split into")
 set(GEN_SOURCES
   "${GEN_DIR}/gen_enums.cpp"
   "${GEN_DIR}/gen_structs.cpp"
   "${GEN_DIR}/gen_callbacks.cpp"
   "${GEN_DIR}/gen_interfaces.cpp")
+math(EXPR _last "${STEAMWORKS_GEN_SHARDS} - 1")
+foreach(_k RANGE ${_last})
+  foreach(_stem IN ITEMS structs callbacks interfaces)
+    list(APPEND GEN_SOURCES "${GEN_DIR}/gen_${_stem}_${_k}.cpp")
+  endforeach()
+endforeach()
 # No CONFIGURE_DEPENDS: it makes the VS generator run a VerifyGlobs cmd step that
 # breaks when the project path has non-ASCII characters.
 file(GLOB CODEGEN_PY "${CMAKE_CURRENT_SOURCE_DIR}/codegen/*.py")
 add_custom_command(
   OUTPUT ${GEN_SOURCES}
-  COMMAND "${Python_EXECUTABLE}" -m codegen --json "${STEAM_JSON}" --out "${GEN_DIR}"
+  COMMAND "${Python_EXECUTABLE}" -m codegen --json "${STEAM_JSON}" --out "${GEN_DIR}" --shards ${STEAMWORKS_GEN_SHARDS}
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   DEPENDS ${CODEGEN_PY} "${STEAM_JSON}"
   COMMENT "Generating Steamworks bindings from steam_api.json"
