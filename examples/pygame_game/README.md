@@ -24,5 +24,7 @@ Frozen builds do **not** use `steam_appid.txt`; they call
 `SteamAPI_RestartAppIfNecessary(APP_ID)`, which only works with your own real app ID
 (480 relaunches Spacewar). See the wiki page "Shipping your game".
 
-**Untested:** the build was written without a display or Python 3.15 available, so
-only syntax was checked; the PyInstaller spec has not been run.
+**Tested (Linux x64, Python 3.15, headless with `SDL_VIDEODRIVER=dummy`):** the game runs offline,
+reaches 10 hits and quits with `python game.py --frames 60` (the flag makes it click the target
+by itself), and `pyinstaller game.spec` builds a working `ClickTheTarget` that bundles
+`libsteam_api.so`. Not tested: Windows/macOS, or with a live Steam client.
