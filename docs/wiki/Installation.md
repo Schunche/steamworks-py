@@ -51,7 +51,7 @@ If something is missing, the build stops with a message that says what is wrong 
 
 ## Installing a compiler for you
 
-If you have no compiler, `scripts/install_compiler.py` installs one (Visual Studio Build Tools via winget on Windows, Xcode command line tools on macOS, `g++` through your package manager on Linux). It prints every command and asks before running it:
+If you have no compiler, `scripts/install_compiler.py` installs one (on Windows, via winget, only the Visual Studio Build Tools parts the build needs: MSVC, MSBuild and a Windows SDK, not the Visual Studio IDE; Xcode command line tools on macOS, `g++` through your package manager on Linux). It prints every command and asks before running it:
 
 ```sh
 python scripts/install_compiler.py            # asks first
