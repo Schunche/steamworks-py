@@ -1,4 +1,4 @@
-"""python -m codegen --json <sdk>/public/steam/steam_api.json --out <dir>"""
+"""python -m codegen --json <sdk>/public/steam/steam_api.json --out <dir> [--shards N]"""
 
 from __future__ import annotations
 
@@ -16,10 +16,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="codegen")
     ap.add_argument("--json", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--shards", type=int, default=1,
+                    help="split the large generated files into this many .cpp files each (parallel builds)")
     a = ap.parse_args(argv)
     api = Api.load(a.json)
     docs = docs_mod.load(a.json.parent)  # comments from the same SDK's headers
-    files, rep = generate(api, docs)
+    files, rep = generate(api, docs, max(1, a.shards))
     rep.note("docs", f"{len(docs.methods)} method, {len(docs.classes)} class/struct, {len(docs.enums)} enum docstrings")
     a.out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
