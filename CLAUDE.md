@@ -38,6 +38,7 @@ Never commit SDK files to this repo.
 - **SDK version:** target the latest SDK only.
 - **Platforms:** desktop first: Windows 32/64, Linux 32/64/arm64, macOS. Android later.
 - **Testing:** use app ID 480 (Spacewar).
+- **CI:** `.github/workflows/ci.yml` runs unit tests without the SDK; the multi-platform build job skips cleanly (no failure) while the `STEAMWORKS_SDK_URL` repo secret is absent. Adding that secret (and optionally `STEAMWORKS_SDK_SHA256`) turns the build/test matrix on. For 0.1.0 only Linux x64 is tested.
 
 ## API design rules
 

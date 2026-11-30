@@ -41,7 +41,16 @@ the error tells you exactly where to get it and what to run next.
 
 ## Platforms
 
-Windows, Linux and macOS first. Android later.
+Desktop platforms first.
+
+| Platform | Status |
+| --- | --- |
+| Linux x64 | tested |
+| Windows (x64, x86) | untested; supported in principle |
+| macOS (arm64, x64) | untested; supported in principle |
+| Linux arm64 | untested; supported in principle |
+
+Reports from these platforms are welcome (open an issue). Android later.
 
 ## License
 

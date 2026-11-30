@@ -34,7 +34,17 @@ print(sw.SteamUser().GetSteamID())
 | Android | planned |
 | Optional C++ compiler installer script | done |
 
-Only the desktop platforms are targeted first: Windows (32/64-bit), Linux (32/64-bit, arm64) and macOS. Only the latest SDK (currently 1.65) is supported.
+Only the desktop platforms are targeted first. Only the latest SDK (currently 1.65) is supported.
+
+| Platform | Status |
+| --- | --- |
+| Linux x64 | tested |
+| Windows (x64, x86) | untested; supported in principle |
+| macOS (arm64, x64) | untested; supported in principle |
+| Linux arm64 | untested; supported in principle |
+
+Reports from these platforms are welcome (open an issue). Android later.
+
 
 "Bound" means the code is generated and compiled; real-world testing so far is mostly against Spacewar (app ID 480), so expect rough edges and please report them.
 
