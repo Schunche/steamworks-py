@@ -16,7 +16,7 @@ Put the SDK zip in your current directory or `~/Downloads` and run:
 pip install steamworks-bindings
 ```
 
-The installer auto-detects `steamworks_sdk_*.zip` files and extracted SDK folders in common places (project directory, `~/Downloads`) and uses the **newest version** it finds.
+The installer auto-detects `steamworks_sdk_*.zip` files and extracted SDK folders in common places (project directory, `~/Downloads`) and uses the **newest version** it finds. If several SDKs are found, the build log prints a note listing the others it ignored.
 
 To point it somewhere else, set `STEAMWORKS_SDK` to either the **zip** or the **extracted folder**:
 
@@ -26,6 +26,18 @@ STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-bindings
 
 # Windows (PowerShell)
 $env:STEAMWORKS_SDK = "C:\path\to\steamworks_sdk_165.zip"; pip install steamworks-bindings
+```
+
+`STEAMWORKS_SDK` always overrides auto-detection, so use it to pick an older SDK or one outside the searched locations.
+
+## Rebuilding against a new SDK
+
+Running `pip install steamworks-bindings` again does **not** rebuild: pip sees the package is already installed (or reuses its cached wheel). To rebuild against a new SDK, force it:
+
+```sh
+pip install --force-reinstall --no-cache-dir steamworks-bindings
+# or with uv
+uv pip install --reinstall --no-cache steamworks-bindings
 ```
 
 ## Guided errors

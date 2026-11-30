@@ -29,12 +29,16 @@ pip install steamworks-bindings
 ```
 
 The installer looks for the SDK zip (or an extracted SDK folder) in the current directory
-and `~/Downloads`, and uses the newest version it finds. To point it somewhere else,
+and `~/Downloads`, and uses the newest version it finds (with several SDKs it prints a note listing the others). To point it somewhere else,
 set `STEAMWORKS_SDK` to the zip or folder:
 
 ```sh
 STEAMWORKS_SDK=/path/to/steamworks_sdk_165.zip pip install steamworks-bindings
 ```
+
+`STEAMWORKS_SDK` overrides auto-detection. Re-running `pip install` does not rebuild; to rebuild
+against a new SDK use `pip install --force-reinstall --no-cache-dir steamworks-bindings`
+(or `uv pip install --reinstall --no-cache steamworks-bindings`).
 
 The module is built at install time against your SDK headers. If no SDK is found,
 the error tells you exactly where to get it and what to run next.
