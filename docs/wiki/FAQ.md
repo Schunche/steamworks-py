@@ -25,7 +25,7 @@ They aren't, except where the flat API split an overload (merged back, e.g. `Get
 Yes: use app ID 480 (Spacewar).
 
 **Is it on PyPI?**
-Not yet; the planned name is `steamworks-py`, the import name is `steamworks`.
+Not yet; the PyPI name is `steamworks-bindings`, the import name is `steamworks`.
 
 **Can I write a game server with it?**
 `ISteamGameServer*` is bound.

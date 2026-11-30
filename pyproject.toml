@@ -4,7 +4,7 @@ build-backend = "backend"
 backend-path = ["build_support"]
 
 [project]
-name = "steamworks-py"
+name = "steamworks-bindings"
 version = "0.1.0.dev0"
 description = "Python bindings for the Steamworks SDK, generated from your own copy of the SDK"
 readme = "README.md"

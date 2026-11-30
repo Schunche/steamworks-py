@@ -2,7 +2,7 @@
 
 Python bindings **generator** for the Steamworks SDK. Status: core + `ISteamUser` working (pre-alpha).
 
-- PyPI name: `steamworks-py`. Import name: `steamworks`.
+- PyPI name: `steamworks-bindings` (`steamworks-py` was rejected as too similar to `steamworkspy`); GitHub repo stays `steamworks-py`. Import name: `steamworks`.
 - License: Apache-2.0 (see `LICENSE`, `NOTICE` credits Schunche).
 
 ## Branches
@@ -23,7 +23,7 @@ Never commit SDK files to this repo.
   (v1.65: 34 interfaces, 921 methods, 196 callbacks).
 - **Extension:** compiled for speed. Toolchain: nanobind + scikit-build-core (decided).
   Compile against the user's real SDK headers so struct packing is correct per platform.
-- **Install is pip-native:** `STEAMWORKS_SDK=/path/to/sdk pip install steamworks-py`
+- **Install is pip-native:** `STEAMWORKS_SDK=/path/to/sdk pip install steamworks-bindings`
   builds at install time. Error messages must be very clear (missing SDK path, wrong
   layout, no compiler, etc.). Provide an optional script that installs a C++ compiler
   for users who want it. Goal: as user-friendly as possible.

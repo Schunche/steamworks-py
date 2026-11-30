@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install a C++ compiler so `pip install steamworks-py` can build the extension.
+"""Install a C++ compiler so `pip install steamworks-bindings` can build the extension.
 
 Usage:
     python install_compiler.py            # asks before changing anything
