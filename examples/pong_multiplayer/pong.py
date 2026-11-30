@@ -14,6 +14,7 @@ Run:   python pong.py              (Steam running and logged in, app ID 480)
 Test:  python pong.py --frames 600 (bot vs bot, then quits; works headless)
 
 Menu keys:  H host a lobby   J find lobbies   P practice vs bot   Esc quit
+Friends:    the host appears in Steam friends with "Join Game"; see docs/wiki/Multiplayer.md
 In game:    W/S or Up/Down move your paddle.
 """
 
@@ -148,7 +149,7 @@ class Lobby:
         self._callbacks = [
             # Someone left or joined: look at the member list again.
             sw.CCallback(sw.LobbyChatUpdate_t, lambda p: self.refresh_opponent()),
-            # We clicked "Join game" on a friend in Steam: join their lobby.
+            # We accepted an invite / clicked "Join Game" while the game is running.
             sw.CCallback(sw.GameLobbyJoinRequested_t,
                          lambda p: self.join(p.m_steamIDLobby.ConvertToUint64())),
             # A stranger wants to message us. Only accept our opponent.
@@ -171,7 +172,13 @@ class Lobby:
         lobby = self.sw.CSteamID(self.lobby_id)
         self.matchmaking.SetLobbyData(lobby, LOBBY_KEY, "1")  # tag it as ours
         self.matchmaking.SetLobbyData(lobby, "host", self.sw.SteamFriends().GetPersonaName())
-        self.status = "Waiting for an opponent... (press I to invite a friend)"
+        # Rich presence key "connect" makes Steam show "Join Game" on our entry in friends'
+        # lists. When a friend clicks it, Steam starts the game with this command line
+        # (or, if the game is already running, sends GameLobbyJoinRequested_t).
+        friends = self.sw.SteamFriends()
+        friends.SetRichPresence("connect", f"+connect_lobby {self.lobby_id}")
+        friends.SetRichPresence("status", "Hosting a Pong lobby")
+        self.status = "Waiting for an opponent... (friends can Join Game, or press I)"
 
     def invite_friend(self) -> None:
         """Open the Steam overlay's invite dialog (needs the overlay to work, see README)."""
@@ -210,6 +217,7 @@ class Lobby:
             self.status = "Could not join that lobby."
             return
         self.lobby_id, self.is_host = p.m_ulSteamIDLobby, False
+        self.sw.SteamFriends().SetRichPresence("status", "Playing Pong")
         self.refresh_opponent()
 
     def refresh_opponent(self) -> None:
@@ -229,6 +237,7 @@ class Lobby:
         if self.opponent:
             self.messages.CloseSessionWithUser(self._identity(self.opponent))
         self.lobby_id, self.is_host, self.opponent = 0, False, 0
+        self.sw.SteamFriends().ClearRichPresence()   # no more "Join Game"
 
     # -- messages ------------------------------------------------------------------------
     def _identity(self, steam_id: int):
@@ -271,6 +280,9 @@ def main() -> int:
     clock = pygame.time.Clock()
 
     lobby = Lobby(sw) if sw else None
+    # Started from a friend's "Join Game"? Steam passes "+connect_lobby <id>".
+    if lobby and "+connect_lobby" in args:
+        lobby.join(int(args[args.index("+connect_lobby") + 1]))
     game = Pong()
     mode = "practice" if (max_frames or "--practice" in args) else "menu"
     # modes: menu, browse (lobby list), waiting (hosting), play (online), practice (vs bot)
@@ -321,6 +333,8 @@ def main() -> int:
                 sw.SteamAPI_RunCallbacks()
 
             # --- state transitions driven by the lobby --------------------------------------
+            if lobby and mode == "menu" and lobby.lobby_id:
+                mode = "waiting"      # joined through a friend (invite or Join Game)
             if lobby and mode in ("waiting", "browse") and lobby.lobby_id:
                 lobby.refresh_opponent()
                 if lobby.opponent:            # both players are in: start the match
