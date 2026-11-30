@@ -61,6 +61,7 @@ def test_callback_fields_and_call_result():
     assert not cr.IsActive()
 
 
+@pytest.mark.skipif(sw.SteamAPI_IsSteamRunning(), reason="Steam is running: init would succeed and stay active")
 def test_init_without_steam_fails_cleanly():
     ok = sw.SteamAPI_Init()
     assert ok is False

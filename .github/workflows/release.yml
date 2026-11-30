@@ -1,9 +1,8 @@
 name: release
 
 # Publishes the sdist only. No wheels: the extension is built on the user's machine against their own SDK.
+# Triggered by the tag only: also listening for "release published" would publish twice.
 on:
-  release:
-    types: [published]
   push:
     tags: ["v*"]
 

@@ -35,6 +35,8 @@ def make_sdk_zip(path: Path, version: str = "1.65") -> Path:
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch, tmp_path):
     monkeypatch.delenv("STEAMWORKS_SDK", raising=False)
+    monkeypatch.delenv("INIT_CWD", raising=False)
+    monkeypatch.setenv("PWD", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
